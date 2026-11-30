@@ -59,6 +59,13 @@ anything there.
   scale. Revert anything that kills the device on a clean card. Amend the patch's single commit and
   re-cut with `git format-patch -1`, and make the same change in the source tree - a change made only
   in the patch is lost the next time it is regenerated.
+  **Added 2026-11-30, from the loop's own record:** this item has produced no attempt. The detector's
+  fingerprint last moved at 2026-11-26 22:20:31 - twenty-two minutes after the item landed - so the
+  tick did run an agent on it once, and that run left no plan edit, no queue entry and no record.
+  Every one of the 2,482 fires since has been a 1-4 s suppression. So the fence is not what is
+  stopping this; nothing has tried. If you read this and cannot attempt the change, record why in
+  `ns-tick-state.py` rather than leaving the fingerprint where it is - the loop cannot tell "blocked"
+  from "finished" once its own line stops changing.
 
 * **Blocked, and it needs an authorising item rather than another run: the next buildable change is the small
   network, and every file it touches is fenced.** The port's loader still hardcodes the network's shape -
