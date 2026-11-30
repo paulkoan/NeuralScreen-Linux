@@ -3051,3 +3051,33 @@ section asks only what is still being asked.
   showcase video, and `mochizuki0323/DLSSNR-AMD` is now **404** (its 310.9.16 NGX-verification note
   is gone from GitHub). **No run queued**: the B and vendor-oracle items both need port work first,
   and the queue's open item is the shm publish-work pair, which this tick does not disturb.
+
+* learned: the 2026-11-30 ecosystem survey **explains last week's 404, adds one fresh
+  third-party number for lever 3, and confirms nothing else moved** (fourth run of the
+  `dlss5-ecosystem-survey` job; GitHub REST API plus web search only, nothing built or run on this
+  box). **Nothing is newer than 310.9.16**: `RankFTW/rhi-repo`'s NR release is still
+  `dlssnr-310.9.16-nvidia` (2026-11-16) under a newer enabler (`DLSS-Enabler-4.10.0.27`, 11-25);
+  `maanHimself/OpenDLSS-NR` is still static at 2026-09-21T16:16Z (1071 stars); no
+  `nvngx_dlssnr.dll` past 310.9.16 is public. **The largest independent DLSS-NR project, missed by
+  every earlier survey: `danielblnc/DLSS-NR-on-AMD` ("NeuralHub", NOASSERTION, 3654 stars, Alpha
+  0.9.0, 2026-11-18)** - its release adds the **CC model** (the 310.9.16 small network, this repo's
+  `/opt/neuralscreen/model-small`) which its author measures at **40-80% faster than HT**, with
+  "Fast mode" NR a further 19-23% faster; it requires 310.9.16+. So the third-party number for
+  lever 3 is now *higher* than the ~2x / ~50%-time the plan carried, from the biggest non-NVIDIA
+  implementation, and selecting CC is how every other project gets it - the port's blocker
+  (`kBlockCount` compile-time, `nr_graph.cpp`'s hardcoded layout) is unchanged. Licence blocks
+  reuse: NeuralHub's top level is NOASSERTION and its installer bundles AMD FSR SDK and NVIDIA
+  binaries. **The 11-23 "404" is not a deletion**: `mochizuki0323/DLSSNR-AMD` moved to **GitLab**
+  (`gitlab.com/mochizuki0323/DLSSNR-AMD`), and its GitHub fork `mauri870/DLSSNR-RDNA3` (MIT) is a
+  **Linux/Vulkan port of the same network for RDNA3** ("4K in 59 ms on a 7900 XTX") with an
+  int4-mixed quantized variant - a kernel-structure reference for levers 2/3, AMD/Mesa so not a
+  drop-in. Adjacent, licence-clean, leverless: `mauri870/dlssnr-pytorch` (MIT, PyTorch reference,
+  45-49 dB vs NVIDIA, per-layer exact-match rates 97-100%). Copyleft, one line:
+  `phly95/DLSS-Vulkan-Linux` (GPL-3.0) Vulkan-reimplements NeuralHub's SR/RR pipeline on
+  Linux/Proton and bundles an MIT NR reference port - not linkable. **Moved, no lever**:
+  `iamwavecut/MLX-DLSS` (11-23: MLX 0.33, M5/M6 Neural Accelerator paths, a CI fix - Apple-only);
+  `Uzbekunknown/dlss-nr-on-intel` (through 11-27: its small-network preset-B work and the
+  vendor-oracle harness are now on `master` as well as `newnr`); `maximedgoulet/FoveatedDLSS5` (new
+  `feat/look-rim` branch 11-23 - silhouette rim mask "acts at any strength", still a ReShade/RenoDX
+  Windows hook, lever 4, not linkable). **No run queued**: every item needs port work first, and the
+  queue's open item is the shm publish-work pair, which this tick does not disturb.
