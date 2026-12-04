@@ -33,21 +33,34 @@ anything there.
 
 ## 1. Next work
 
-* learned: the schedule pair is re-queued on fresh ids against the policy that carries the entry - the two
-  2026-12-04 refusals were a stale deployed file, not a wrong entry (2026-12-04 tick, no run - no device
-  here). `origin/results:runs/policy.toml` is `c16aec89f048` (committed 21:12Z today) and it carries
-  `port-schedule` with `argv = ["/opt/neuralscreen/port/build/dlss5vk","schedule","--check","--model"]`, so
-  the request supplies the model directory as its one argument. The refused pair (`-schedule-small` /
-  `-schedule-large`, exit 126, "entry 'port-schedule' is not in the policy", the entry list it printed
-  ending at `port-profile-small`) is spent and both ids are in `runs/done`. Queued:
-  `runs/queue/r2026-12-04b-schedule-small.json` (args `["/opt/neuralscreen/model-small"]`) and
-  `runs/queue/r2026-12-04b-schedule-large.json` (args `["/opt/neuralscreen/model"]`), both 120 s, no
-  artifacts. The read is the last line: small must print `schedule: ok (31 blocks, every block in one
-  stage, no reference for this model's size)`, large `schedule: ok (71 blocks, every block in one stage,
-  the table equals the ranges the port shipped)` - the second is the control for the reader itself. If the
-  small model derives 31 blocks the next item is `port-profile-small 1920 1080` to read the kernel table's
-  highest block index (30, not 70) against the large network's 6.296 ms. NOT verified: nothing has run;
-  the pair is unread until the box picks the queue up.
+* the derived small graph on the card: read `r2026-12-04c-profile-small-1080p` when it lands (entry
+  `port-profile-small`, `bash tools/port_profile.sh 1920 1080`, queued by the 2026-12-04b tick). The read is
+  the kernel table's highest block index - `block 30`, not `block 70` - which is the proof the derived
+  graph is what the card ran, then the `total ... ms (sum of per-dispatch spans, 1920x1080), N dispatches`
+  line against `r2026-11-11-3-profile-small-1080p`'s **3.438 ms / 125 dispatches** and
+  `r2026-11-10-profile-small-c`'s **3.446**, with the large network's clean 1080p **6.296 / 6.494 / 6.522**
+  as the scale it should stay ~1.88x under; the `production schedule (counter chaining) ... GPU X ms` line is
+  a first reading (no chaining-3 small-network sample exists to delta it), the fixed-cost probe must sit in
+  the usual **0.406-0.421 ms** window, the stamp must name patch `5e18ba857919` in sync and the model line
+  `/opt/neuralscreen/model-small`, and `gpu_before` must be WARN with `idle_waited_s` 0.0 or the number is
+  void and the run is repeated rather than read. If the table still names `block 70`, the derived graph did
+  not reach the GPU: say that in one line, name `src/nr_graph.h` and `src/nr_schedule.cpp` as where the
+  loader hands over, and leave this item in place - do not queue another run on a guess.
+
+* learned: the schedule pair read exactly the strings it predicted, both halves, so the derived loader is on
+  the box and the small network's block count and stage table now come from the model itself (2026-12-04b
+  tick, read of `r2026-12-04b-schedule-small` and `-schedule-large`, both exit **0** after 0.1 s / 0.0 s,
+  entry `port-schedule`, policy `c16aec89f048`, no GPU work so no gate). Small printed
+  `schedule: ok (31 blocks, every block in one stage, no reference for this model's size)` with
+  `post` at block 30 and `vit` 11-18; large printed
+  `schedule: ok (71 blocks, every block in one stage, the table equals the ranges the port shipped)` with
+  `post` at block 70 and `transition-38-39` at 39 - the second is the control for the reader, and it passed,
+  so the 31 is a reading of the model and not a printer that dropped rows. The stage tables agree shape for
+  shape (pre, five encoder levels, vit, projection, four decoder splits, post), which is what one derivation
+  code path should do to two models of the same architecture at different depth. The next step the retired
+  item named is queued above on a fresh id rather than assumed: `port-profile-small` has never been run on
+  this build, and the manifest printer is not the GPU. NOT verified: no device here, so nothing has been
+  built or timed this tick.
 
 * learned: the small-network loader is built and re-cut - the block count and the stage table both
   come from the model's own block signatures now, so a 31-block model derives a 31-block schedule
