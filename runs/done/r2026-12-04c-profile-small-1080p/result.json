@@ -1,0 +1,22 @@
+{
+  "exit_code": 1,
+  "seconds": 0.02,
+  "argv": [
+    "bash",
+    "tools/port_profile.sh",
+    "1920",
+    "1080"
+  ],
+  "artifacts": [],
+  "runner": "6a0703c28681",
+  "entry_env": [
+    "NEURALSCREEN_MODEL_DIR"
+  ],
+  "policy": {
+    "path": "/opt/neuralscreen/policy.toml",
+    "sha256": "c16aec89f0489f383f9639a9f50e1db4d1afd97f36aecf8eb1095cfbb1ca20cf"
+  },
+  "gpu_before": "UNKNOWN (nothing else is using the card)",
+  "gpu_after": "UNKNOWN (nothing else is using the card)",
+  "idle_waited_s": 0.0
+}

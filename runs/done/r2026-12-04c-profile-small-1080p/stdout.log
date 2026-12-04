@@ -1,0 +1,4 @@
+binary: /opt/neuralscreen/port/build/dlss5vk
+model:  /opt/neuralscreen/model-small
+size:   1920x1080, minimum of 7 frames per dispatch
+
