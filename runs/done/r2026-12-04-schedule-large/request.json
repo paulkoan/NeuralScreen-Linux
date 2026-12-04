@@ -1,0 +1,8 @@
+{
+  "id": "r2026-12-04-schedule-large",
+  "entry": "port-schedule",
+  "args": ["/opt/neuralscreen/model"],
+  "timeout_s": 120,
+  "artifacts": [],
+  "note": "The control for r2026-12-04-schedule-small, same entry and same flag so the pair differs only in the model directory. It must print `schedule: ok (71 blocks, every block in one stage, the table equals the ranges the port shipped)` - that is the HT network and the table the port shipped for it. If this one reads anything other than 71, the reader itself is wrong and the small model's answer is worth nothing; if it reads 71 and the small one reads 31, the two networks are being derived correctly and the 1.88x has a shape behind it. No GPU work, so no card gate."
+}
