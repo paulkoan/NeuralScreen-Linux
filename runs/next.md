@@ -33,51 +33,36 @@ anything there.
 
 ## 1. Next work
 
-* **Load the small network: derive the block count from the model, so preset B (31 blocks) is a
-  model rather than a size error.** This item authorises `experiments/opendlss_port/linux-port.patch`
-  and, in the source of truth it is cut from, `src/nr_graph.h`, `src/nr_graph.cpp`,
-  `src/nr_schedule.h` and `src/main.cpp` - nothing else. What is still hardcoded, read from the tree
-  today: `nr_graph.h`'s `uint32_t blockCount_ = 71`, `nr_schedule.h`'s ViT chain ranges (`31..38`, its
-  `block < 38` chain constant, `40..47`), and `main.cpp`'s `blockCount == 71` reference check at
-  `main.cpp:796` and `:817`. The stage table already walks the model's block signatures, so the work
-  is to make the count and the chain ranges come from that table too rather than from constants.
-  Licence-clean reference for the shape of the answer: `iamwavecut/MLX-DLSS` (Apache-2.0) documents the
-  family as five stage depths - HT `(4,4,6,8,8)` = 71 blocks = preset 1; small `(2,2,2,2,2)` = **31
-  blocks = preset 2** = `hnet-crazy-cuckoo-small-fp8`, the 310.9.16 default - with the window phase
-  `i&3` for the encoder, `(depth+j)&3` for the decoder, and 1 for the post stage. Independent
-  corroboration that this is a structural change and not a local oversight: `uzbekunknown/dlss-nr-on-intel`
-  (also Apache-2.0) recovers preset B and hits the identical wall ("cannot be loaded - the unpacker's
-  block contracts are HT's").
-  Why this is worth a build beyond lever 3: the port has been quoting **1.88x** for "model-small"
-  (`r2026-11-10-profile-small-c`, 3.446 vs 6.296 ms) on a graph whose kernel table reaches `block 70`,
-  while `docs/small-network-layout.md` says the small network is 31 blocks. So that number may be
-  preset B's weights executing preset A's schedule, which is not the trained mapping - and if it is,
-  the timing is not the small network's and the picture is not the model's. The reading is therefore
-  two things before any fps claim: **the model loads with a block count of 31 reported in its own log
-  line, and the kernel table's highest block index is 30** - then `port-profile-small 1920 1080`
-  against the large network's 6.296 ms, with 720p as the reading and 1080p as corroboration at baseline
-  scale. Revert anything that kills the device on a clean card. Amend the patch's single commit and
-  re-cut with `git format-patch -1`, and make the same change in the source tree - a change made only
-  in the patch is lost the next time it is regenerated.
-  **Added 2026-11-30, from the loop's own record:** this item has produced no attempt. The detector's
-  fingerprint last moved at 2026-11-26 22:20:31 - twenty-two minutes after the item landed - so the
-  tick did run an agent on it once, and that run left no plan edit, no queue entry and no record.
-  Every one of the 2,482 fires since has been a 1-4 s suppression. So the fence is not what is
-  stopping this; nothing has tried. If you read this and cannot attempt the change, record why in
-  `ns-tick-state.py` rather than leaving the fingerprint where it is - the loop cannot tell "blocked"
-  from "finished" once its own line stops changing.
+* **Queue the two schedule reads on fresh ids: the entry is in the deployed policy now, and the
+  refused attempt is spent.** A tick that finds this item writes
+  `runs/queue/r2026-12-04b-schedule-small.json` (entry `port-schedule`, args
+  `["/opt/neuralscreen/model-small"]`, 120 s, no artifacts) and
+  `runs/queue/r2026-12-04b-schedule-large.json` (same entry, args `["/opt/neuralscreen/model"]`).
+  Read: the small model's last line must be `schedule: ok (31 blocks, every block in one stage, no
+  reference for this model's size)`, and the large model's must read 71 blocks and `the table
+  equals the ranges the port shipped` - the second is the control that says the reader itself is
+  right. `r2026-12-04-schedule-small` was refused exit 126 ("entry 'port-schedule' is not in the
+  policy") although `runs/policy.toml` on results now carries the entry; ids already in
+  `runs/done` are skipped, which is why the retry needs fresh ids. If the small model derives 31
+  blocks, the next item is `port-profile-small 1920 1080` (entry runs `bash tools/port_profile.sh`)
+  to read the kernel table's highest block index - 30, not 70 - and the pass's cost against the
+  large network's 6.296 ms.
 
-* **Blocked, and it needs an authorising item rather than another run: the next buildable change is the small
-  network, and every file it touches is fenced.** The port's loader still hardcodes the network's shape -
-  `kBlockCount` in `src/nr_graph.h` and the stage table in `src/nr_graph.cpp` - so `/opt/neuralscreen/model-small`'s
-  31-block graph cannot be loaded and ranked lever 3 (1.78x claimed on NVIDIA's own runtime, and the largest
-  multiplier left among the unread levers) stays unread. Making the block count and the stage ranges derive from the
-  model's own weight shapes is the change the 2026-11-23 survey says is unblocked, with two licence-clean
-  references (`iamwavecut/MLX-DLSS`'s five stage depths; `Uzbekunknown/dlss-nr-on-intel`'s working preset B).
-  Those files are inside `experiments/opendlss_port/linux-port.patch` (source of truth `/opt/data/tmp/odl-src`),
-  which this tick may not authorise - so nothing is queued off it and the loop has no item it can take. An item
-  naming that patch, and saying whether lever 2's vendor-DLL oracle (the same survey's measurement harness, which
-  also needs a box entry) should come first, is what starts the pipeline again.
+* learned: the small-network loader is built and re-cut - the block count and the stage table both
+  come from the model's own block signatures now, so a 31-block model derives a 31-block schedule
+  (2026-12-04 tick, code change - no device here, nothing built or timed). What moved:
+  `src/nr_graph.h`'s `blockCount_` default 71 -> 0, set from `model.blockCount()` in the
+  constructor; `Graph` builds `schedule_ = deriveSchedule(model.blockSignatures())`;
+  `src/nr_schedule.h`/`.cpp` classify each block by its layer byte lengths and walk encoder
+  levels, the ViT, the projection and the decoder from that table, and the projection stage is
+  named from its own block index (`transition-<first-1>-<first>`, still `transition-38-39` for the
+  71-block network) with `nr_graph.cpp` looking it up by `ofKind(StageKind::Projection, 512)`
+  rather than a literal name; `src/main.cpp` prints the derived table in `runProfile` before
+  anything is timed and keeps `kReference71` as the 71-only reference `schedule --check` still
+  compares against. odl-src's one commit amended (`58e98d8` -> `747d6b5`), patch re-cut
+  `58e98d824bce` -> `5e18ba857919`; suite **604 passed / 9 failed / 38 skipped**, the same nine
+  libGL/SDL2 environment failures. NOT verified: `volk.h` is absent on this box, so g++ stopped at
+  the first include and the change has never been compiled; the owed reading is the item above.
 
 * learned: the shm publish-work pair's artifacts pass exactly a second time and its timings are void again, so
   the switch's price through /dev/shm is closed as unreadable on this card and no fourth pair is queued (2026-11-23
