@@ -1,4 +1,4 @@
-From 58e98d824bce70856b56ae4c7f1456d53e1889e6 Mon Sep 17 00:00:00 2001
+From 747d6b5a6d98548925d315e86f7ba41ce321e128 Mon Sep 17 00:00:00 2001
 From: paulkoan <paulkoan@users.noreply.github.com>
 Date: Sat, 10 Oct 2026 19:51:24 +0000
 Subject: [PATCH] Linux: the four MSVC-only fixes, the full PTX list, and a
@@ -140,17 +140,17 @@ both, and the hold the client pays to present the mid).
  shaders/resize_rgba8.comp    |   66 ++
  src/kernels.cpp              |  101 +++-
  src/kernels.h                |   54 +-
- src/main.cpp                 |   96 ++-
- src/nr_graph.cpp             |  122 ++--
+ src/main.cpp                 |  101 +++-
+ src/nr_graph.cpp             |  130 ++--
  src/nr_graph.h               |    6 +-
  src/nr_model.cpp             |   11 +
  src/nr_model.h               |    6 +
- src/nr_schedule.cpp          |  235 ++++++++
+ src/nr_schedule.cpp          |  238 ++++++++
  src/nr_schedule.h            |   56 ++
  src/serve.cpp                | 1095 ++++++++++++++++++++++++++++++++++
  src/vk_context.cpp           |   71 ++-
  src/vk_context.h             |   23 +
- 18 files changed, 2444 insertions(+), 62 deletions(-)
+ 18 files changed, 2456 insertions(+), 66 deletions(-)
  create mode 100755 scripts/build_linux.sh
  create mode 100644 shaders/composite_serve.comp
  create mode 100644 shaders/mid_warp.comp
@@ -1066,7 +1066,7 @@ index 472bd36..bace217 100644
                         uint32_t scaleByteOffset, Activation& normalized, uint32_t tokens, uint32_t heads);
    void windowAttend(VkCommandBuffer commands, const Activation& normalized, const vk::Buffer& prior,
 diff --git a/src/main.cpp b/src/main.cpp
-index 6d57e3a..86606e1 100644
+index 6d57e3a..8609564 100644
 --- a/src/main.cpp
 +++ b/src/main.cpp
 @@ -20,6 +20,7 @@
@@ -1086,7 +1086,19 @@ index 6d57e3a..86606e1 100644
  
  namespace {
  int runShaderInfo(int argc, char** argv) {
-@@ -706,6 +709,21 @@ int runProfile(int argc, char** argv) {
+@@ -677,6 +680,11 @@ int runProfile(int argc, char** argv) {
+   }
+   nr::Geometry geometry = nr::Geometry::fromValid(width, height);
+   nr::Graph graph(context, model, kernels, geometry, {.fusedBlocks = fusedBlocksEnabled()});
++  // The model's own schedule, printed before anything is timed: the block count and every stage's
++  // block range come from the model's block signatures (`nr_schedule.cpp`), so the table a reading
++  // is judged against is in the run's own log rather than assumed from the model's name.
++  fputs(nr::renderSchedule(graph.schedule_).c_str(), stdout);
++  printf("\n");
+   const uint32_t fullRows = geometry.fullWidth * geometry.fullHeight;
+   nr::Activation* features = graph.allocate("input features", fullRows, 16, nr::Format::F32);
+   std::vector<float> synthetic((size_t)fullRows * 16);
+@@ -706,6 +714,21 @@ int runProfile(int argc, char** argv) {
      for (size_t i = 0; i < entries.size() && i < best.size(); ++i)
        best[i].milliseconds = std::min(best[i].milliseconds, entries[i].milliseconds);
    }
@@ -1108,7 +1120,7 @@ index 6d57e3a..86606e1 100644
    const std::string stageFilter = argValue(argc, argv, "--stage", "");
    for (size_t index = 0; index < best.size(); ++index) {
      const auto& entry = best[index];
-@@ -719,7 +737,17 @@ int runProfile(int argc, char** argv) {
+@@ -719,7 +742,17 @@ int runProfile(int argc, char** argv) {
    }
    std::vector<std::pair<std::string, double>> sorted(byLabel.begin(), byLabel.end());
    std::sort(sorted.begin(), sorted.end(), [](auto& a, auto& b) { return a.second > b.second; });
@@ -1127,7 +1139,7 @@ index 6d57e3a..86606e1 100644
    for (size_t i = 0; i < sorted.size() && i < 40; ++i)
      printf("  %8.3f ms  %5.1f%%  %s\n", sorted[i].second, 100 * sorted[i].second / total, sorted[i].first.c_str());
    std::vector<std::pair<std::string, double>> stages(byStage.begin(), byStage.end());
-@@ -731,13 +759,77 @@ int runProfile(int argc, char** argv) {
+@@ -731,13 +764,77 @@ int runProfile(int argc, char** argv) {
  }
  }  // namespace
  
@@ -1207,7 +1219,7 @@ index 6d57e3a..86606e1 100644
  }
  
 diff --git a/src/nr_graph.cpp b/src/nr_graph.cpp
-index 5c8a2e1..b3d39a8 100644
+index 5c8a2e1..aee4d42 100644
 --- a/src/nr_graph.cpp
 +++ b/src/nr_graph.cpp
 @@ -134,15 +134,34 @@ Graph::Routes Graph::routesFromEnvironment() {
@@ -1382,7 +1394,7 @@ index 5c8a2e1..b3d39a8 100644
  
 -    // ---- Decoder 512 (39-47): projected ViT output upsampled onto the encoder skip.
 -    kernels_.setStageLabel("transition 38-39");
-+    const Stage& projection = schedule_.stage("transition-38-39");
++    const Stage& projection = schedule_.ofKind(StageKind::Projection, 512);
 +    const Stage& dec512 = schedule_.stage("decoder-512");
 +    kernels_.setStageLabel("transition " + std::to_string(projection.first));
      Activation* projected512 = allocate("decoder 512 projection", tokens, 512, Format::F16);
@@ -1431,7 +1443,16 @@ index 5c8a2e1..b3d39a8 100644
      const uint32_t lowRows = stage.low.width * stage.low.height;
      const uint32_t rows = stage.high.width * stage.high.height;
      std::string label = "decoder " + std::to_string(stage.channels);
-@@ -946,12 +975,13 @@ void Graph::record(VkCommandBuffer commands, const Activation& inputFeatures) {
+@@ -938,7 +967,7 @@ void Graph::record(VkCommandBuffer commands, const Activation& inputFeatures) {
+         encodeFusedBlock(commands, temps, *st, sc, block, stage.channels, stage.high.width, stage.high.height,
+                          phase, block == stage.first ? layout : fusedLayout(stage.channels),
+                          model_.tensor(block), index == 0 ? rawMerged : nullptr, nullptr, nullptr, 0, deferProj,
+-                         block == stage.first, block == stage.last, 0u, stage.channels == 32);   // block 69 -> block 70 (post)
++                         block == stage.first, block == stage.last, 0u, stage.channels == 32);   // the decoder's last block -> the post block
+       }
+       std::swap(st, sc);
+       if (!hasPendingProjection_) capture(commands, "block-" + std::to_string(block), *st);
+@@ -946,21 +975,22 @@ void Graph::record(VkCommandBuffer commands, const Activation& inputFeatures) {
      stageInput = st;
    }
  
@@ -1447,7 +1468,19 @@ index 5c8a2e1..b3d39a8 100644
 +    if (tensor.byteLength != layout.endWithoutPadding) throw std::runtime_error("unexpected post block layout");
      head_ = allocate("RGBA neural head", fullRows, 4, Format::F32);
      if (options_.fusedBlocks && !options_.captureIntermediates && routes_.fusePost) {
-       // The post blend (2x upsample of block 69 + block 0, learned scales) feeds block 70 in registers and the
+-      // The post blend (2x upsample of block 69 + block 0, learned scales) feeds block 70 in registers and the
+-      // RGBA head runs in its epilogue: the frame's last full-resolution round trips disappear.
++      // The post blend (2x upsample of the decoder's last block + block 0, learned scales) feeds the post
++      // block in registers and the RGBA head runs in its epilogue.
+       uint32_t paddedN = 0;
+       const vk::Buffer& headWeights = model_.f16Matrix(tensor, layout.postWeights, 32, 4, paddedN);
+       uint32_t shiftX, shiftY;
+       windowPhase(takeWindowPhase(kFullLevel), shiftX, shiftY);
+-      kernels_.setStageLabel("block 70 c32");
++      kernels_.setStageLabel("block " + std::to_string(post) + " c32");
+       Kernels::FusedBlock32Args f;
+       f.state = adapter; f.lowRes = stageInput; f.lowWidth = d0.width;
+       f.inputScaleByteOffset = layout.inputScale; f.adapterScaleByteOffset = layout.adapterScale;
 @@ -980,7 +1010,7 @@ void Graph::record(VkCommandBuffer commands, const Activation& inputFeatures) {
        f.attentionScaleByteOffset = layout.scale;
        f.headWeights = &headWeights; f.head = head_;
@@ -1467,7 +1500,7 @@ index 5c8a2e1..b3d39a8 100644
        kernels_.setStageLabel("head");
        uint32_t paddedN = 0;
 diff --git a/src/nr_graph.h b/src/nr_graph.h
-index a21ae0f..5fc9e17 100644
+index a21ae0f..472e9c5 100644
 --- a/src/nr_graph.h
 +++ b/src/nr_graph.h
 @@ -10,6 +10,7 @@
@@ -1483,7 +1516,7 @@ index a21ae0f..5fc9e17 100644
  class Graph {
   public:
 -  static constexpr uint32_t kBlockCount = 71;   // blocks 0..70; the graph's stage boundaries are hard-coded
-+  uint32_t blockCount_ = 71;   // the model's block count
++  uint32_t blockCount_ = 0;   // the model's block count, set from `model.blockCount()` in the constructor
 +  // The stage table derived from the model's block signatures: block ranges, channels and levels per
 +  // stage. The recorder walks this, so the six ranges and the `block < 38` ViT chain constant are gone.
 +  Schedule schedule_;
@@ -1564,10 +1597,10 @@ index 867c97e..7c71096 100644
  // Exact float16 load of the aux (per-column) vectors stored inside a tensor.
 diff --git a/src/nr_schedule.cpp b/src/nr_schedule.cpp
 new file mode 100644
-index 0000000..6b06e2f
+index 0000000..06ca891
 --- /dev/null
 +++ b/src/nr_schedule.cpp
-@@ -0,0 +1,235 @@
+@@ -0,0 +1,238 @@
 +#include "nr_schedule.h"
 +
 +#include <algorithm>
@@ -1713,7 +1746,10 @@ index 0000000..6b06e2f
 +      continue;
 +    }
 +    if (here.kind == "projection") {
-+      schedule.stages.push_back({"transition-38-39", 512, block, block, levelOf(512), StageKind::Projection, false,
++      // Named from its own place in the model, so a model with a different block count gets its own
++      // name: for the 71-block network the projection block is 39, which is `transition-38-39`.
++      const std::string name = "transition-" + std::to_string(block - 1) + "-" + std::to_string(block);
++      schedule.stages.push_back({name, 512, block, block, levelOf(512), StageKind::Projection, false,
 +                                 "projection"});
 +      encoder = false;
 +      ++index;
@@ -1805,7 +1841,7 @@ index 0000000..6b06e2f
 +}  // namespace nr
 diff --git a/src/nr_schedule.h b/src/nr_schedule.h
 new file mode 100644
-index 0000000..8d64f1c
+index 0000000..28a049e
 --- /dev/null
 +++ b/src/nr_schedule.h
 @@ -0,0 +1,56 @@
@@ -1828,7 +1864,7 @@ index 0000000..8d64f1c
 +enum class StageKind { Pre, Level, Split, Vit, Projection, Post };
 +
 +struct Stage {
-+  std::string name;     // "pre", "encoder-32", ..., "vit", "transition-38-39", "decoder-32", "post"
++  std::string name;     // "pre", "encoder-32", ..., "vit", "transition-<last>-<first>", "decoder-32", "post"
 +  uint32_t channels = 0;
 +  int first = 0, last = 0;
 +  int level = 0;        // Geometry::levels index; 5 is the ViT bottleneck, 6 is un-pooled
