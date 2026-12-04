@@ -1,0 +1,8 @@
+{
+  "id": "r2026-12-04b-schedule-large",
+  "entry": "port-schedule",
+  "args": ["/opt/neuralscreen/model"],
+  "timeout_s": 120,
+  "artifacts": [],
+  "note": "The control for the small-network schedule read, same fresh-id retry. Read the last line: it must be `schedule: ok (71 blocks, every block in one stage, the table equals the ranges the port shipped)`. The `the table equals the ranges the port shipped` half is what proves the reader itself is right, so if the large model does not print it the small model's `no reference for this model's size` cannot be read as a pass. No GPU work, no card gate."
+}

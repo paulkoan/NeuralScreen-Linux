@@ -1,0 +1,8 @@
+{
+  "id": "r2026-12-04b-schedule-small",
+  "entry": "port-schedule",
+  "args": ["/opt/neuralscreen/model-small"],
+  "timeout_s": 120,
+  "artifacts": [],
+  "note": "The small network's block count, re-asked on the policy that now carries the entry (the 2026-12-04 pair was refused exit 126 because the deployed file predated it; policy c16aec89f048, published 21:12Z, has port-schedule). Read the last line: it must be `schedule: ok (31 blocks, every block in one stage, no reference for this model's size)`. 31 blocks with `no reference for this model's size` is the pass; 71 blocks, or `the table equals the ranges the port shipped`, means the small weights are running the 71-block HT schedule and the 1.88x claim is about the wrong graph. No GPU work, no card gate."
+}
