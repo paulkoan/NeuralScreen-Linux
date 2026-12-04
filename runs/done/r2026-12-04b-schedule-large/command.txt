@@ -1,0 +1,1 @@
+/opt/neuralscreen/port/build/dlss5vk schedule --check --model /opt/neuralscreen/model

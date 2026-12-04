@@ -1,0 +1,21 @@
+{
+  "exit_code": 0,
+  "seconds": 0.003,
+  "argv": [
+    "/opt/neuralscreen/port/build/dlss5vk",
+    "schedule",
+    "--check",
+    "--model",
+    "/opt/neuralscreen/model"
+  ],
+  "artifacts": [],
+  "runner": "6a0703c28681",
+  "entry_env": [],
+  "policy": {
+    "path": "/opt/neuralscreen/policy.toml",
+    "sha256": "c16aec89f0489f383f9639a9f50e1db4d1afd97f36aecf8eb1095cfbb1ca20cf"
+  },
+  "gpu_before": "UNKNOWN (nothing else is using the card)",
+  "gpu_after": "UNKNOWN (nothing else is using the card)",
+  "idle_waited_s": 0.0
+}
