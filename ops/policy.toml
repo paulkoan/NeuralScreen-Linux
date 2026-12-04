@@ -176,6 +176,14 @@ argv = ["bash", "tools/port_profile.sh"]
 [entry.env]
 NEURALSCREEN_MODEL_DIR = "/opt/neuralscreen/model"
 
+# The port's own schedule reader. `dlss5vk schedule --model <dir> [--check]` parses a model's
+# manifest, derives the stage table from its block signatures and prints the block count, so it
+# answers "is this the 31-block network or the 71-block one" in seconds with no GPU work. The model
+# directory is the request's argument, because which network is being asked about is the question.
+[[entry]]
+name = "port-schedule"
+argv = ["/opt/neuralscreen/port/build/dlss5vk", "schedule", "--check", "--model"]
+
 [[entry]]
 name = "port-profile-small"
 argv = ["bash", "tools/port_profile.sh"]
