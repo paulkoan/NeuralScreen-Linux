@@ -33,20 +33,21 @@ anything there.
 
 ## 1. Next work
 
-* **Queue the two schedule reads on fresh ids: the entry is in the deployed policy now, and the
-  refused attempt is spent.** A tick that finds this item writes
-  `runs/queue/r2026-12-04b-schedule-small.json` (entry `port-schedule`, args
-  `["/opt/neuralscreen/model-small"]`, 120 s, no artifacts) and
-  `runs/queue/r2026-12-04b-schedule-large.json` (same entry, args `["/opt/neuralscreen/model"]`).
-  Read: the small model's last line must be `schedule: ok (31 blocks, every block in one stage, no
-  reference for this model's size)`, and the large model's must read 71 blocks and `the table
-  equals the ranges the port shipped` - the second is the control that says the reader itself is
-  right. `r2026-12-04-schedule-small` was refused exit 126 ("entry 'port-schedule' is not in the
-  policy") although `runs/policy.toml` on results now carries the entry; ids already in
-  `runs/done` are skipped, which is why the retry needs fresh ids. If the small model derives 31
-  blocks, the next item is `port-profile-small 1920 1080` (entry runs `bash tools/port_profile.sh`)
-  to read the kernel table's highest block index - 30, not 70 - and the pass's cost against the
-  large network's 6.296 ms.
+* learned: the schedule pair is re-queued on fresh ids against the policy that carries the entry - the two
+  2026-12-04 refusals were a stale deployed file, not a wrong entry (2026-12-04 tick, no run - no device
+  here). `origin/results:runs/policy.toml` is `c16aec89f048` (committed 21:12Z today) and it carries
+  `port-schedule` with `argv = ["/opt/neuralscreen/port/build/dlss5vk","schedule","--check","--model"]`, so
+  the request supplies the model directory as its one argument. The refused pair (`-schedule-small` /
+  `-schedule-large`, exit 126, "entry 'port-schedule' is not in the policy", the entry list it printed
+  ending at `port-profile-small`) is spent and both ids are in `runs/done`. Queued:
+  `runs/queue/r2026-12-04b-schedule-small.json` (args `["/opt/neuralscreen/model-small"]`) and
+  `runs/queue/r2026-12-04b-schedule-large.json` (args `["/opt/neuralscreen/model"]`), both 120 s, no
+  artifacts. The read is the last line: small must print `schedule: ok (31 blocks, every block in one
+  stage, no reference for this model's size)`, large `schedule: ok (71 blocks, every block in one stage,
+  the table equals the ranges the port shipped)` - the second is the control for the reader itself. If the
+  small model derives 31 blocks the next item is `port-profile-small 1920 1080` to read the kernel table's
+  highest block index (30, not 70) against the large network's 6.296 ms. NOT verified: nothing has run;
+  the pair is unread until the box picks the queue up.
 
 * learned: the small-network loader is built and re-cut - the block count and the stage table both
   come from the model's own block signatures now, so a 31-block model derives a 31-block schedule
