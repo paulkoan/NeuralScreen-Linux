@@ -1,0 +1,11 @@
+{
+  "id": "r2026-12-04c-profile-small-1080p",
+  "entry": "port-profile-small",
+  "args": [
+    "1920",
+    "1080"
+  ],
+  "timeout_s": 600,
+  "artifacts": [],
+  "note": "The small network's own profile at the work size the shipping pass runs it at, on the derived-schedule build. The schedule pair r2026-12-04b-schedule-small / -large read exactly as predicted (31 blocks for /opt/neuralscreen/model-small, 71 for /opt/neuralscreen/model with 'the table equals the ranges the port shipped'), so the loader that takes its block count and stage table from the model's block signatures is on the box and this run is the first that can read it on the GPU. Read three things. (1) The kernel table's highest block index: it must be 'block 30', not 'block 70' - that is the proof the derived graph has 31 blocks on the card and not just in the manifest printer. (2) The 'total ... ms (sum of per-dispatch spans, 1920x1080), N dispatches' line against the derived count, and against r2026-11-11-3-profile-small-1080p's 3.438 ms / 125 dispatches and r2026-11-10-profile-small-c's 3.446 ms (both entry port-profile-small, model /opt/neuralscreen/model-small) - the large network's clean 1920x1080 value is 6.296 / 6.494 / 6.522 ms (r2026-11-10-1-profile, r2026-11-08-profile-1080p-b / -c) and the derived small graph should stay near 1.88x under it. (3) The 'production schedule (counter chaining): ... GPU X ms' line as a first reading (still no chaining-3 small-network sample to delta it against) and the fixed-cost barrier probe against the usual 0.406-0.421 ms window. The stamp must name patch 5e18ba857919 in sync and the model line must read /opt/neuralscreen/model-small, otherwise the run measured a tree older than the derived schedule and says nothing about it. Quote gpu_before / gpu_after / idle_waited_s; a BUSY before-gate or a non-zero idle wait voids the comparison and the run is repeated rather than read. This run writes no file of its own."
+}
