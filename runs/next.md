@@ -33,19 +33,23 @@ anything there.
 
 ## 1. Next work
 
-* the derived small graph on the card: read `r2026-12-04c-profile-small-1080p` when it lands (entry
-  `port-profile-small`, `bash tools/port_profile.sh 1920 1080`, queued by the 2026-12-04b tick). The read is
-  the kernel table's highest block index - `block 30`, not `block 70` - which is the proof the derived
-  graph is what the card ran, then the `total ... ms (sum of per-dispatch spans, 1920x1080), N dispatches`
-  line against `r2026-11-11-3-profile-small-1080p`'s **3.438 ms / 125 dispatches** and
-  `r2026-11-10-profile-small-c`'s **3.446**, with the large network's clean 1080p **6.296 / 6.494 / 6.522**
-  as the scale it should stay ~1.88x under; the `production schedule (counter chaining) ... GPU X ms` line is
-  a first reading (no chaining-3 small-network sample exists to delta it), the fixed-cost probe must sit in
-  the usual **0.406-0.421 ms** window, the stamp must name patch `5e18ba857919` in sync and the model line
-  `/opt/neuralscreen/model-small`, and `gpu_before` must be WARN with `idle_waited_s` 0.0 or the number is
-  void and the run is repeated rather than read. If the table still names `block 70`, the derived graph did
-  not reach the GPU: say that in one line, name `src/nr_graph.h` and `src/nr_schedule.cpp` as where the
-  loader hands over, and leave this item in place - do not queue another run on a guess.
+* learned: the derived small graph's first GPU run never reached the card, so `block 30` against `block 70`
+  is still unread and no number exists (`r2026-12-04c-profile-small-1080p`, exit **1** after 0.0 s, entry
+  `port-profile-small`, `bash tools/port_profile.sh 1920 1080`, policy `c16aec89f048`, report carries only the
+  header `binary: /opt/neuralscreen/port/build/dlss5vk` / `model: /opt/neuralscreen/model-small` /
+  `size: 1920x1080, minimum of 7 frames per dispatch`). Its stderr is
+  `error: vkEnumeratePhysicalDevices(instance_, &count, nullptr) failed: -3` - the instance is built and the
+  card is not enumerated, so the failure is upstream of the schedule loader and this is **not** the item's
+  `block 70` branch: nothing about the graph was printed, no total, no PNG, `artifacts` empty. The gate's own
+  probes agree the card was not visible - `gpu_before` and `gpu_after` both read **UNKNOWN (nothing else is
+  using the card)** rather than WARN, so the box's Vulkan state inside the runner's sandbox is what failed,
+  and the same policy digest ran the two `port-schedule` reads to exit 0 minutes earlier, which puts the fault
+  in the card/ICD path and not in the binary the repair built. The read is re-queued unchanged on a fresh id,
+  `runs/queue/r2026-12-04d-profile-small-1080p.json` (same entry, same two args, 600 s, note carrying the
+  three readings and the `block 30` / 3.438 / 125 / 3.446 / 6.296-6.522 scale), because a run that produced no
+  measurement is repeated rather than read. If the repeat dies on the same `vkEnumeratePhysicalDevices` line,
+  the card is not reachable from the runner's sandbox and the next tick must stop requeueing and say so: that
+  is a person at the box (the unit's device/ICD environment), not another request.
 
 * learned: the schedule pair read exactly the strings it predicted, both halves, so the derived loader is on
   the box and the small network's block count and stage table now come from the model itself (2026-12-04b
