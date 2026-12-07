@@ -3091,3 +3091,69 @@ section asks only what is still being asked.
   `feat/look-rim` branch 11-23 - silhouette rim mask "acts at any strength", still a ReShade/RenoDX
   Windows hook, lever 4, not linkable). **No run queued**: every item needs port work first, and the
   queue's open item is the shm publish-work pair, which this tick does not disturb.
+
+* learned: the 2026-12-07 ecosystem survey **corrects last week's read of DLSSNR-AMD and names the model
+  the port is not running** (fifth run of the `dlss5-ecosystem-survey` job; GitHub/GitLab REST plus web
+  search; nothing built or run on this box). **Nothing is newer than 310.9.16**: OpenDLSS-NR is still
+  static at 2026-09-21T16:16Z (1086 stars), no `nvngx_dlssnr.dll` past 310.9.16 is public, and the
+  newest NR release anywhere is DLSSNR-AMD v0.1.1-alpha-hotfix (2026-12-07 07:47 UTC, hours ago: HDR
+  R9G9B9E5 reads, NR-at-Present in Streamline D3D12 games, RDNA3 persistent Swin by default).
+  **What changed is the record on the biggest Linux implementation.** Last survey called
+  `mochizuki0323/DLSSNR-AMD` NOASSERTION and summed it up as "AMD/Mesa so not a drop-in"; it was read
+  off the dead GitHub mirror. Canonical is GitLab, and it is **MIT** (LICENSE present since
+  2026-09-25) with the full source: the network is GLSL compute under `linux/shaders/rdna4/`
+  (`attn`, `fswin`, `ffwd3`, `vit_attn`, `decoder_upsample`, `gemm1x1`, `repack_tokens`), the host is
+  C++, and the per-model layout is generated data, not code -
+  `linux/src/core/nr_native_plan_data_cc_small_fp8.hpp` is "the layer table of CC_SMALL_FP8 (76
+  layers: shapes, types, kernels), generated once from the frame plan ... Structure only - no
+  weights", one record per layer with its shape, kind and kernel name. `THIRD_PARTY.md`: OptiScaler
+  host GPL-3.0 (shipped unmodified, the NR plugin is separate), FSR1 and RenoDX MIT, NVIDIA weights
+  never in the repo (extracted from the user's own DLL, exactly as this port does it).
+  **Model identity, which the plan had only half:** 310.9.16 carries two networks and NVIDIA's
+  **default is the small one**. Their extractor sizes match ours exactly - CC_SILVER_AARDWOLD, 599
+  entries / 140.9 MiB, against this repo's large model 140.84 MiB, whose largest resource is
+  byte-identical to 310.8.0; CC_SMALL_FP8, 255 entries / 108.6 MiB, against model-small's 108.61 MiB /
+  31 blocks / 77 tensors. So `/opt/neuralscreen/model` is the 310.8.0 network and `model-small` is what
+  current NVIDIA ships by default - the port is a model generation behind the default, and lever 3 is
+  not a quality trade against current NVIDIA output.
+  **Network-only GPU time on an RX 9070 XT (Linux, measured in game):** CC_SILVER_AARDWOLD 5.60 / 9.70 /
+  21.89 ms at 1080p / 1440p / 4K; CC_SMALL_FP8 3.27 / 5.53 / 12.67 ms. That is **1.71x at 1080p and
+  1.75x at 1440p**, from a project with no NVIDIA hardware in the loop, close to the 1.78x the plan
+  carries as a claim, and consistent with the port's own 1080p expectation (3.438 ms small against
+  6.296-6.522 large, 1.86x). Carry it as network-only: this repo's NGX end-to-end read of the same
+  model was **1.08x** (27.7 fps against the port's 40.5), so the ratio only pays once the model is
+  ported. **Lever 2 has a peer number:** their Vulkan implementation of the large network is **9.70 ms
+  at 1440p**, between our port's 11.8-12.4 and NGX's 7.1. A second independent Vulkan implementation of
+  this exact chain lands closer to NGX than to us, which says the ~5 ms is implementation and not
+  Vulkan - their time goes to one sequential chain of about 150 layers, fused QKV/projection GEMMs,
+  persistent Swin blocks and a whole-fragment FP16 epilogue (no LDS round trip,
+  `linux/shaders/rdna4/include/coopmm.glsl`).
+  **A lever the plan does not have: fitted-approximation networks.** Their `CC_SMALL_FP8_OPTIMIZED`
+  replaces the Swin MLP activation with ReLU and some decoder window-attention with a fixed per-layer
+  attention table (V and output projections merged), with the changed weights **fitted to the original
+  model's outputs** and shipped as XOR differences, so the repo holds no NVIDIA weights. 1440p:
+  5.53 -> 4.84 (Quality, 12%) / 4.47 (Performance) / 4.31 ms (Ultra, int4 ViT), switchable in game.
+  That is 12-22% off the small network for an approximation with a quality claim, unmeasured on our
+  side - a safer shape than foveation because it is one switch, but the fitting is per-network work,
+  not a runtime flag.
+  **Frame reuse** (network on every other frame, the gap rebuilt along the game's motion vectors, split
+  so every frame costs the same, opt-in) shipped in 0.1.0 with ghosting and **two frames of added
+  latency**, and `maximedgoulet/FoveatedDLSS5` canned its own half-rate NR after a Forza test ("quality
+  first"). One project ships half-rate, the other dropped it on quality; for a stream that already runs
+  ~33 ms a frame the latency alone rules it out here.
+  **Moved, no lever:** `Uzbekunknown/dlss-nr-on-intel` v0.0.8 (2026-12-03, Apache-2.0) - Intel-only
+  Windows, 11% at a small frame and 24% at 1080p from fewer passes for window blocks and feed-forwards,
+  and its vendor oracle correlates 0.989-0.997 against NGX on an RTX 5060 Ti;
+  `TheAutomatic/dlss-5-amd-project` v2.3.0-alpha1 (2026-12-05, NOASSERTION, RedOtter bundle, its OpenRR
+  presets 8.24-9.24 ms at 4K AMD); `FoveatedDLSS5` untouched since 11-23 (`feat/look-rim`, lever 4,
+  ReShade hook, not linkable). Spatial upscalers: nothing new that matters - FSR1 is MIT and already
+  sits inside their pipeline as the Classic enlargement, and NIS remains an MIT compute shader nobody
+  has shipped as a Vulkan dispatch here.
+  **Recorded: this entry only, no queue entry.** The measurement this finding implies is already queued
+  and unread - `r2026-12-04d-profile-small-1080p`, the repeat of the derived 31-block graph on the card,
+  whose expected 3.4-3.5 ms is now corroborated from outside (3.27 ms for CC_SMALL_FP8 at 1080p on
+  RDNA4). Two things to take from this survey when the port work is picked up: the 76-record small-model
+  layer table as a third independent check on the schedule `r2026-12-04b` printed (31 blocks, every
+  block in one stage), and the kernel decomposition above for the 5 ms gap. Projection, not a reading:
+  model-small at the port's 1440p scaling is ~6-6.5 ms, which puts 1440p at ~20-21 ms and only reaches
+  16.7 ms combined with the internal-1080p lever.
