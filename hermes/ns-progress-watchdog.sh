@@ -175,3 +175,24 @@ if [ -f "$box_script" ] && command -v python3 >/dev/null 2>&1; then
         fi
     fi
 fi
+
+# ---- work is owed and the box has stopped answering ------------------------------------------
+# The two halves of the loop were not watched equally: the watchdog reads the tick's record and the
+# scheduler's incidents, both on this machine, and nothing anywhere noticed the box going quiet for
+# 2.7 days in December with a request queued the whole time. A queue entry with no result says work
+# is owed; the newest result says when the box last answered. A declared-off box suppresses this,
+# because its silence is expected.
+stall_script="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)/ns-box-stall.py"
+stmarker="$(dirname "$dir")/.box-stall-notified"
+if [ -z "$box_off" ] && [ -f "$stall_script" ] && command -v python3 >/dev/null 2>&1; then
+    stall=$(python3 "$stall_script" 2>/dev/null)
+    if [ -n "$stall" ]; then
+        if [ ! -f "$stmarker" ] || [ "$(cat "$stmarker" 2>/dev/null)" != "$stall" ]; then
+            printf '%s\n' "$stall" > "$stmarker" 2>/dev/null || true
+            echo "$stall"
+        fi
+    else
+        # Running again: clear the marker so a later stall is allowed to speak.
+        [ -f "$stmarker" ] && rm -f "$stmarker"
+    fi
+fi
