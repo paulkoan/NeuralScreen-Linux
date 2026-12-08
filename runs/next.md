@@ -59,22 +59,16 @@ that lost its picture.
 
 ## 1. Next work
 
-* **Run: does the large network's magenta lift come from the work scale or from the model?** Queue
-  `runs/queue/r2026-12-08-11-ship-large-ws10.json`: entry `minimal`,
-  `r2026-12-08-10-ship-large`'s argv with `--work-scale 1.0 --frames 30 --save-after
-  large-ship-ws10.png`, 900 s. The CG-face run that called the large model tone-neutral ran at work
-  scale 1.0, where the pass resizes nothing; the shipping run at 0.75 lifted R by 26 and B by 47
-  levels over the stream (means **149.8 / 127.4 / 171.7** against the source's **123.6 / 130.1 /
-  124.7**, both read this tick). One variable separates those two shapes, so this run is the
-  discriminator: read the artifact's per-channel means - at this work scale the published blob is
-  **2560x1440**, since the work size equals the frame, and the switch is still on - against the
-  source frame at native 2560x1440 (ffmpeg is on the tick box at /usr/local/bin/ffmpeg; frames
-  57-59 of `fixtures/stream-1440p-2s.mp4`, whose 1920x1080 means are the three above). Near the
-  source means, within a few levels as the small net's **122.4 / 123.2 / 125.1** are, means the
-  lift is the 0.75 resize path and the large net is usable; near 149.8 / 127.4 / 171.7 means the
-  lift is the 71-block network on video content and it is not shippable at these params. Also
-  quote `gpu_before` / `gpu_after` / `idle_waited_s` and the worker's stamp; nothing is measured
-  off a BUSY before-gate.
+* learned: the discrimination run for the large network's magenta lift is queued as
+  `runs/queue/r2026-12-08-11-ship-large-ws10.json` (commit `e6cb59f`) - `r2026-12-08-10-ship-large`'s argv
+  character for character with `--work-scale 1.0 --frames 30 --save-after large-ship-ws10.png`, entry
+  `minimal`, 900 s, so the only variable against the shipping sample is the work scale (2026-12-08 tick,
+  no device here - nothing measured). At 1.0 the pass resizes nothing and the published blob is
+  2560x1440, which is why `--publish-work` stays on: the artifact's per-channel means are to be read
+  against the source frame's **123.6 / 130.1 / 124.7** and against the shipping run's **149.8 / 127.4 /
+  171.7** - near the source means means the lift is the 0.75 resize path and the large net is usable,
+  near the shipping means means it is the 71-block network on video content. Nothing has been queued
+  behind it; the read is the next tick's.
 
 * learned: the large network's shipping frame answers the frame-time question softly and raises a
   picture one - it is about **3 ms** dearer in the worker, and its output on the video fixture is a
