@@ -57,6 +57,25 @@ either way (18.4-23.9 ms against 19.9-24.0 at matched frames, with `network+comp
 8.4-15.0), because dispatched area is not on the critical path. The small network is a speed hypothesis
 that lost its picture.
 
+**Answered, performance: not at 1440p - the network that ships costs about 43 ms a frame, and the pass is not
+where the rest of it is.** On the shipping shape with the large network (`r2026-12-08-10-ship-large`, exit **0**
+after 20.0 s: `--source video --input-video fixtures/stream-1440p-2s.mp4 --size 2560x1440 --work-scale 0.75
+--headless --frames 300 --shm --worker-log --publish-work`, worker patch `747d6b5a6d98` at port `9d08f41`
+**in sync**, `idle_waited_s` **0.0**, `gpu_before` WARN at 12% and `gpu_after` WARN at 11% of the 25% bar) the
+frame reads median **42.9 ms / 23.3 fps steady** against the **20 ms** the question sets, with its own worker
+line at **25.39 ms mean**. Its pair on identical argv with the retired small network
+(`r2026-12-08-8-pub-shm-1440p`) reads **36.6 ms** and **22.02 ms**, and at work scale 1.0 the large net reads
+**46.2 ms / 36.73 ms** (`r2026-12-08-11-ship-large-ws10`), so the weights are worth ~3.4 ms of worker line and
+the 42.9 belongs to the shape and the card, not to the network choice. Where the rest of it is: the pass's own
+share of the worker line is `network+composite` **9.4-16.6 ms**, with proxy 3.0-10.6, readback 2.8-10.8 and
+reply 0.9-5.1 around it - a frame-sized image copied at every hop, which is the client path, not the schedule.
+So **benefit is answered yes (large net, tone-neutral, selective edge gain on real content) and performance is
+answered no at 1440p (42.9 ms against 20)**. NOT verified: one generated colour-bar clip, one sample per model,
+a 5.8 ms frame scatter that makes the 6.3 ms frame delta a direction while the worker delta is the reading, and
+no natural-content *video* exists on the box to time the benefit on. Moving performance further means authored
+work in `minimal/` (the frame-sized copies and the handoff) and `experiments/opendlss_port/` (the pass), and no
+item today names those files.
+
 ## 1. Next work
 
 * learned: on photographic content the large network is tone-neutral, so the colour-bar card's
