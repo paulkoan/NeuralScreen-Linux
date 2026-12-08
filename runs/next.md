@@ -33,23 +33,47 @@ anything there.
 
 ## 1. Next work
 
-* **A work-scale ladder at 1440p, to say whether the frame is dispatch-bound or overhead-bound.** The
-  shipping shape reads median **31.4 ms** at `--work-scale 0.75` with the small model
-  (`r2026-12-08-3-ship-derived`, 31.9 fps steady), and the worker's own dispatch spans are **8.276 ms**
-  (`r2026-12-08-2-profile-small-1080p`), so roughly 20 ms of a 31 ms frame is not dispatches. The reader
-  says where it waits: `recv split (means): copy 1.9ms + waiting 32.4ms`, the copy being ours; the recv
-  spread median is 20.8. Before instrumenting the worker, one cheap question discriminates the two
-  explanations. If the frame scales with the work area, the dispatches dominate and the ladder's slope is
-  the answer. If it barely moves, the per-frame overhead is the cost - 2560x1440 RGBA in and out at 14.7 MB
-  each, plus 125 barrier round-trips - and no smaller network will help, which would redirect the next
-  work at the transfers and the handoff instead of at the model.
-  Three points, one variable: entry `minimal-small`, args `["--source","video","--input-video",
-  "fixtures/stream-1440p-2s.mp4","--size","2560x1440","--headless","--frames","300","--shm",
-  "--worker-log"]` with `--work-scale 0.5` and `--work-scale 1.0`; the 0.75 point is the shipped sample
-  above. Read the **median** of the `timing:` line and never the headline (the frame-0 warm-up puts
-  3859.5 ms in the mean), and record the worker's dispatch line where the run prints one, so the slope is
-  read against dispatches rather than against the clock. 720p is the reading and 1080p corroboration; this
-  pair is deliberately the same mechanical path, so the comparison holds.
+* **One 720p shipping-shape probe, to price the payload rather than the network.** The work-scale ladder
+  answered its own question flat - 4x the network area bought **0.1 ms** of a 23 ms frame - so a frame's
+  cost is the round trip and the handoff, not the dispatches and not the area: the client's `recv` term
+  reads 25-28 ms mean where the worker's own frame is 11.8-13.8 ms mean, and the network's whole share of
+  the ladder was ~2 ms. Payload size is the next thing that separates the two explanations, because the
+  network is now known not to be it: shrink every buffer on the wire 4x and see whether the frame follows.
+  One run, entry `minimal-small`, args `["--source","video","--input-video","fixtures/stream-1440p-2s.mp4",
+  "--size","1280x720","--work-scale","1.0","--headless","--frames","300","--shm","--worker-log"]`,
+  timeout 900 s, no artifacts. It writes only `runs/queue/r2026-12-08-6-ws-payload-720p.json` and touches
+  no source file. Read the **median** of the `timing:` line and never the headline, and quote the stage
+  line beside it: `capture` runs at a 720p output here rather than the 1440p chain, so the three terms have
+  to be read separately - if `capture` falls and `recv` does not, the transport is not the cost and the
+  handoff is. Against **22.9 / 23.0 ms** at 2560x1440 (this tick's pair: same policy, same binary,
+  `idle_waited_s` 0.0): a median near **10 ms or below** makes the frame payload-bound and puts the work on
+  the shm channel's frame size and the readback; a median **above ~19 ms** makes it round-trip latency,
+  which no buffer shrink will move, and redirects the work at what sits between `send` and the worker's
+  first dispatch. Gate as usual: quote nothing if `idle_waited_s` is non-zero or `gpu_before` is BUSY.
+
+* learned: the work-scale ladder is **flat** - 1280x720 work reads median **22.9 ms / 43.6 fps** and
+  2560x1440 work **23.0 ms / 43.4 fps**, so 4x the network area buys **0.1 ms** of frame and the frame is
+  overhead-bound, not dispatch-bound: the worker's own mean only moves **11.83 -> 13.84 ms** and its
+  `network+composite` 6.0-8.3 -> 7.7-11.9 while the whole per-frame cost stays at 23, and the client's own
+  terms do not move either (capture 9.2 against 8.5, send 3.3 on both, recv 25.1 against 27.6, display 0.0)
+  (2026-12-08 tick, read of `r2026-12-08-4-ws-ladder-05` and `r2026-12-08-5-ws-ladder-10`, both exit **0**
+  after 12.2 s / 13.4 s, entry `minimal-small`, `--source video --input-video
+  fixtures/stream-1440p-2s.mp4 --size 2560x1440 --work-scale 0.5|1.0 --headless --frames 300 --shm
+  --worker-log`, worker stamped patch `747d6b5a6d98` at port `9d08f41` **in sync** on both, model line
+  `/opt/neuralscreen/model-small`, policy `c16aec89f048`, `idle_waited_s` 0.0 on both, `gpu_before` WARN
+  at util 12% / 23% of the 25% bar, `gpu_after` BUSY 41% / 51%). **The 0.75 rung is not part of that
+  reading**: it sits at 31.4 ms (`r2026-12-08-3-ship-derived`) - 8.4 ms above both its neighbours, which
+  work scale cannot do - and the record already holds 26.9 / 27.0 / 31.4 / 32.7 ms on identical argv and
+  one binary, so the middle rung is a card-state sample and this ladder is two points, not a slope. No
+  work-scale change is warranted and none was made: 0.75 buys nothing measurable at the 23 ms level and 1.0
+  is not slower here, so the setting stays at 0.75 where the quality reference sits. Neither run prints a
+  dispatch line - `serve frame N` is the only per-frame output on the client path, and the dispatch table
+  belongs to `port-profile` - so the slope is read against the worker's stage split, not against
+  dispatches. This also parts company with the 2026-11-10 large-network curve (32.9 / 24.1 / 31.3 ms at
+  1.0 / 0.75 / 0.5), which is a different model on a different patch: on `model-small` the work area is not
+  the lever. NOT verified: no device here, so nothing was re-timed this tick, the two 23 ms samples were
+  taken in a BUSY-after shape (both, identically, so they compare with each other and not with the record's
+  26.9-32.7 band), and the split between round-trip latency and payload is the item above.
 
 * learned: the shipping client path now serves the derived 31-block schedule and publishes the same bytes -
   the artifact is **2560x1440 RGBA** (colortype 6, 3,494,079 bytes, sha256 `7e6e13de`), byte-identical to the
