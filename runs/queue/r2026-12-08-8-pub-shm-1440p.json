@@ -1,0 +1,8 @@
+{
+  "id": "r2026-12-08-8-pub-shm-1440p",
+  "entry": "minimal-small",
+  "args": ["--source", "video", "--input-video", "fixtures/stream-1440p-2s.mp4", "--size", "2560x1440", "--work-scale", "0.75", "--headless", "--frames", "300", "--shm", "--worker-log", "--publish-work", "--save-after", "small-pub-work-1440p.png"],
+  "timeout_s": 900,
+  "artifacts": ["small-pub-work-1440p.png"],
+  "note": "The developer's yes to the publish-work decision, 2026-12-08: r2026-12-08-3-ship-derived's argv character for character plus --publish-work, the only change, so the pair is one variable apart. The trade accepted: the worker returns its 1920x1080 composite and the client's present does the stretch, which makes the readback and the reply work-size, against the artifact no longer being the byte-exact 2560x1440 blob 7e6e13de. Why yes: at --work-scale 0.75 the network already runs at 1920x1080, so the 1440p output is already a bilinear upscale of that composite and the switch only moves which bilinear does it - measured MAD 0.193/255 against the byte-exact blob, max 0.5 levels, 0.00% of pixels moved more than 2. What to read: the worker's own readback and reply terms against the 1440p shape's 3.3-5.6 / 1.7-3.0 (r2026-11-11-1-ship-frame), and the artifact expected at 1920x1080 RGBA (the 190e480a shape, NOT 7e6e13de) - if the artifact is still 2560x1440, the switch did not take and nothing else in this run means anything. Quote the frame median only if idle_waited_s is 0.0; a BUSY card voids the timing but not the artifact check. Older samples of this pair are void for timing (r2026-11-11-14-0 and -14-1: medians void, artifacts pass), so this is the first reading of the switch at the shipping shape taken on the current build."
+}

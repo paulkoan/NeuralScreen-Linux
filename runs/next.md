@@ -47,7 +47,9 @@ Every item should move one of those two questions. An item that moves neither is
 
 ## 1. Next work
 
-* [ ] **DECISION for the developer.** `--publish-work` is implemented on both transports and it is the
+* [x] **DECIDED: yes.** The developer answered on 2026-12-08: the picture cost is measured at half a level
+  of 255 and the byte-exact route stays available by re-running without the flag, so the ~2-3 ms is worth
+  taking. `--publish-work` is implemented on both transports and it is the
   largest remaining term on the shipping frame: at 2560x1440 output the worker's frame-sized copies read
   proxy 2.9-6.7 ms, readback 3.3-5.6 and reply 1.7-3.0 (`r2026-11-11-1-ship-frame`), and the switch makes
   the readback and the reply work-size - measured at 1080p output as readback 3.1-4.1 -> 2.5-2.8 and
