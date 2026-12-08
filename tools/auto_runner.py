@@ -582,10 +582,22 @@ def process(policy: dict, worktree: Path, dry_run: bool = False,
             continue
         if (attempted / run_id).exists():
             # Written before the run, not after: a pass that dies half way through must not
-            # decide on the next pass that nothing happened.
-            log(f"{run_id}: ran here and is not on {policy['results_branch']} yet "
-                f"- publishing it, not running it again")
-            continue
+            # decide on the next pass that nothing happened. But the proof that it ran - the copy
+            # into state/done - lands after it, so a marker with no copy and no result is a run that
+            # left nothing at all, and the old message claimed it was being published when there was
+            # nothing to publish. It sat in limbo for three days on 2026-12-04 that way: every pass
+            # logged "publishing it, not running it again" and published nothing, because it was
+            # never run to completion and never retried either. Cleared here, so it runs.
+            if not (state_dir(policy, "done") / run_id).exists():
+                log(f"{run_id}: attempted but left no result - running it again")
+                (attempted / run_id).unlink(missing_ok=True)
+                # The run directory was created before the run, so it is not evidence of one.
+                if run_dir.exists():
+                    shutil.rmtree(run_dir, ignore_errors=True)
+            else:
+                log(f"{run_id}: ran here and is not on {policy['results_branch']} yet "
+                    f"- publishing it, not running it again")
+                continue
         if run_dir.exists():
             log(f"{run_id}: already done, skipping")
             continue

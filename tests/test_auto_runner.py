@@ -272,6 +272,42 @@ def test_a_report_line_says_how_close_to_the_bar_it_sat(tmp_path, monkeypatch):
         {"verdict": "IDLE", "reasons": [], "gpu": {"util_percent": 4.0}})
 
 
+def test_an_attempt_that_left_no_result_runs_again(world: World):
+    """A marker written before the run, with nothing after it, used to brick the id.
+
+    The attempted marker lands before the run so a pass that dies cannot deny the attempt. The proof
+    the run finished lands after it. A marker with no result on either side therefore means the
+    attempt left nothing - and on 2026-12-04 that produced three days of the runner logging
+    "publishing it, not running it again" about an id it had neither published nor retried.
+    """
+    run_id = world.queue({"id": "r-orphan", "entry": "with-env", "args": [], "timeout_s": 20})
+    attempted = world.root / "attempted"
+    attempted.mkdir(parents=True, exist_ok=True)
+    (attempted / run_id).write_text("")
+
+    result = world.run()
+    assert result.returncode == 0
+    assert "running it again" in (result.stdout + result.stderr), result.stdout + result.stderr
+    assert (world.done_dir(run_id) / "report.md").exists(), "it was skipped instead of retried"
+
+
+def test_an_attempt_that_left_a_result_is_published_not_rerun(world: World):
+    """The other half: a copy in state/done is a finished run, and re-running it would be waste."""
+    run_id = world.queue({"id": "r-held", "entry": "with-env", "args": [], "timeout_s": 20})
+    attempted = world.root / "attempted"
+    attempted.mkdir(parents=True, exist_ok=True)
+    (attempted / run_id).write_text("")
+    held = world.root / "done" / run_id
+    held.mkdir(parents=True)
+    (held / "result.json").write_text('{"exit_code": 0}\n')
+    (held / "report.md").write_text("# run\n")
+
+    result = world.run()
+    assert result.returncode == 0
+    assert "publishing it, not running it again" in (result.stdout + result.stderr)
+    assert "runs/done/" + run_id in world.results_tree(), "it was not published"
+
+
 def test_a_manual_request_waits_for_a_human_run(world: World):
     """A request that needs someone at the screen must not be eaten by the timer.
 
