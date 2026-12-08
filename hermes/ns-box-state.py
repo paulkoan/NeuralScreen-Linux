@@ -17,6 +17,8 @@ when it cannot read the branch, because a failed fetch is not news about the box
 """
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 import subprocess
 import sys
@@ -24,6 +26,7 @@ from pathlib import Path
 
 REPO = Path("/opt/data/neuralscreen-linux")
 REVIEWED = REPO / "ops" / "policy.toml"
+RUNNER = REPO / "tools" / "auto_runner.py"
 
 
 def git(*args: str, timeout: int = 20) -> str:
@@ -44,6 +47,36 @@ def deployed_hash(subject: str) -> str:
     """
     match = re.search(r"policy ([0-9a-f]{6,})", subject or "")
     return match.group(1) if match else "unknown"
+
+
+def newest_run(limit: int = 40) -> tuple[str, str, str]:
+    """The newest run's id, runner digest and subject, read out of the results branch.
+
+    The runner names itself in every result (`fingerprint(Path(__file__))` in tools/auto_runner.py),
+    so which copy executed the last pass is a published fact rather than something to ask about.
+    Policy-only commits also live on this branch, so the search is for the newest subject that names
+    a run.
+    """
+    for subject in git("log", f"-{limit}", "--format=%s", "origin/results").splitlines():
+        match = re.match(r"run (\S+):", subject)
+        if not match:
+            continue
+        run_id = match.group(1)
+        try:
+            result = json.loads(git("show", f"origin/results:runs/done/{run_id}/result.json") or "{}")
+        except ValueError:
+            continue
+        digest = str(result.get("runner") or "")
+        if digest:
+            return run_id, digest, subject
+    return "", "", ""
+
+
+def repo_runner_digest() -> str:
+    try:
+        return hashlib.sha256(RUNNER.read_bytes()).hexdigest()[:12]
+    except OSError:
+        return ""
 
 
 def main() -> int:
@@ -72,6 +105,20 @@ def main() -> int:
         lines.append("It does NOT match ops/policy.toml. The box is running something the "
                      "repository does not have, which is fine if that is deliberate - the diff "
                      "is `git show origin/results:runs/policy.toml` against ops/policy.toml.")
+
+    # Which copy of the executor ran the last pass, from the result it wrote. The policy answers
+    # "what is configured"; this answers "what is installed", which is the other half of the same
+    # question and the one that was still being asked out loud.
+    run_id, ran_digest, _ = newest_run()
+    here = repo_runner_digest()
+    if run_id and here:
+        if ran_digest == here:
+            lines.append(f"The last pass ran runner {ran_digest} ({run_id}), the same file as "
+                         f"tools/auto_runner.py - the install is current.")
+        else:
+            lines.append(f"The last pass ran runner {ran_digest} ({run_id}) but tools/auto_runner.py "
+                         f"is {here}, so the installed executor is older than the repository's. "
+                         f"Install it and the install will report itself in the next result.")
     print("\n".join(lines))
     return 0
 
