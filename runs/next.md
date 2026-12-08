@@ -59,16 +59,35 @@ that lost its picture.
 
 ## 1. Next work
 
-* learned: the discrimination run for the large network's magenta lift is queued as
-  `runs/queue/r2026-12-08-11-ship-large-ws10.json` (commit `e6cb59f`) - `r2026-12-08-10-ship-large`'s argv
-  character for character with `--work-scale 1.0 --frames 30 --save-after large-ship-ws10.png`, entry
-  `minimal`, 900 s, so the only variable against the shipping sample is the work scale (2026-12-08 tick,
-  no device here - nothing measured). At 1.0 the pass resizes nothing and the published blob is
-  2560x1440, which is why `--publish-work` stays on: the artifact's per-channel means are to be read
-  against the source frame's **123.6 / 130.1 / 124.7** and against the shipping run's **149.8 / 127.4 /
-  171.7** - near the source means means the lift is the 0.75 resize path and the large net is usable,
-  near the shipping means means it is the 71-block network on video content. Nothing has been queued
-  behind it; the read is the next tick's.
+* **Run the large/small A/B on the one natural-content fixture** - `runs/queue/r2026-12-08-12-yt-natural.json`
+  and `runs/queue/r2026-12-08-13-yt-natural-small.json` are queued in this commit:
+  `r2026-12-08-9-cg-face-large`'s argv character for character with `--input-image fixtures/youtube-1440p.png`,
+  `--save-before yt-before.png` and `--save-after yt-large-after.png` / `yt-small-after.png`, entries
+  `minimal` / `minimal-small`, 3 frames, 900 s. The pair differs only in the weights, and it is the only
+  natural (photographic) content in the repo: `fixtures/youtube-1440p.png`, 2560x1440. Read both artifacts on
+  one instrument - the three numbers the CG face got (luma mean, contrast ratio, FIND_EDGES energy) plus the
+  8x8 tile map - and ask whether the large net stays tone-neutral on photographs or wears the colour-bar
+  card's saturated-primaries shift. No timing may be quoted from 3 frames. This item authorises no file edit;
+  it is satisfied by the reading, which is the next tick's.
+
+* learned: the large network's colour shift is the network and not the 0.75 resize path, and the clip it was
+  measured on is a **colour-bar test card**, so that reading says nothing about video content (2026-12-08 tick,
+  read of `r2026-12-08-11-ship-large-ws10`, exit **0** after 8.5 s, entry `minimal`, 30 frames, worker patch
+  `747d6b5a6d98` at port `9d08f41` **in sync**, model `/opt/neuralscreen/model`, policy `c16aec89f048`; artifact
+  `large-ship-ws10.png` 2560x1440 RGBA colortype 6, 4,515,436 bytes, sha256 `3e53fc81`, decoded here with the
+  PIL-free reader against frame 58 of the fixture decoded at its native 2560x1440). **The item's second branch
+  fired**: at work scale 1.0 the published means are **150.4 / 129.6 / 167.6**, which is the shipping run's
+  **149.8 / 127.4 / 171.7** and not the source frame's **123.9 / 130.0 / 125.1**, so no resize is involved and
+  the 71-block network moves these pixels whatever the work scale. **The delta map then says what the numbers
+  are about**: +85 B on the warm bars of the left half, +36 R on the cool bars of the right, with the edge
+  exactly at x1280 where the card turns from yellow to blue - a saturated-primaries response, and the whole-frame
+  means are an average across two different colour regions rather than one cast. `fixtures/README.md` names
+  `stream-1440p-2s.mp4` a generated colour-bar card, so the earlier "on video content" wording was wrong on both
+  counts and the CG face remains the only picture of real content. Frame, quoted as context and not as a price:
+  median **46.2 ms / 21.7 fps steady** (headline 4.95, mean 196.4 ms whose whole gap is frame 0's 4399.0 ms recv),
+  worker `input stream closed` mean **36.73 ms** against 0.75's 25.39 - area-bound as the 1.0 point should be.
+  NOT verified: the small network was not run at 1.0, so the pair is the large net across two work scales, and
+  no natural-content *video* exists on the box; the item above uses the still.
 
 * learned: the large network's shipping frame answers the frame-time question softly and raises a
   picture one - it is about **3 ms** dearer in the worker, and its output on the video fixture is a
