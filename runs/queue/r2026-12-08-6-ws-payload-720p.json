@@ -1,0 +1,8 @@
+{
+  "id": "r2026-12-08-6-ws-payload-720p",
+  "entry": "minimal-small",
+  "args": ["--source", "video", "--input-video", "fixtures/stream-1440p-2s.mp4", "--size", "1280x720", "--work-scale", "1.0", "--headless", "--frames", "300", "--shm", "--worker-log"],
+  "timeout_s": 900,
+  "artifacts": [],
+  "note": "Prices the payload, not the network. The work-scale ladder was flat (0.5 -> 22.9 ms, 1.0 -> 23.0 ms at 2560x1440), so the frame is not dispatch-bound; this run shrinks every buffer on the wire 4x by presenting at 1280x720 with work-scale 1.0, the same argv otherwise as r2026-12-08-5-ws-ladder-10. Comparison: 22.9 / 23.0 ms at 2560x1440 (same policy, same binary, idle_waited_s 0.0). A median near 10 ms or below makes the frame payload-bound (work on the shm channel's frame size and the readback); above ~19 ms makes it round-trip latency, which no buffer shrink will move (work on what sits between send and the worker's first dispatch). Read the MEDIAN of the timing: line, never the headline, and quote the stage line beside it - capture runs at a 720p output here rather than the 1440p chain, so read capture / send / recv separately: if capture falls and recv does not, the transport is not the cost and the handoff is. Quote nothing if idle_waited_s is non-zero or gpu_before is BUSY."
+}
