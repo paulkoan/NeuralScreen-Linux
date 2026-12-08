@@ -1,0 +1,26 @@
+{
+  "id": "r2026-12-08-3-ship-derived",
+  "entry": "minimal-small",
+  "args": [
+    "--source",
+    "video",
+    "--input-video",
+    "fixtures/stream-1440p-2s.mp4",
+    "--size",
+    "2560x1440",
+    "--work-scale",
+    "0.75",
+    "--headless",
+    "--frames",
+    "300",
+    "--shm",
+    "--worker-log",
+    "--save-after",
+    "small-ship-derived-after.png"
+  ],
+  "timeout_s": 900,
+  "artifacts": [
+    "small-ship-derived-after.png"
+  ],
+  "note": "The shipping client path on the derived-schedule build, which has never run it. Every shipping-frame sample on the record (r2026-11-11-1 through -8) is from patch e2c9ae674997 or earlier; the derived 31-block loader landed on 2026-12-04 and the newest build on the box stamps port commit 747d6b5a6d98 (patch file 5e18ba857919, the sha256 of experiments/opendlss_port/linux-port.patch on main), which r2026-12-08-1 and -2 have only exercised through port-profile-small - a direct serve call, not the client. This is r2026-11-11-4-ship-frame-c's argv character for character, split only in --save-after. Read, in this order: (1) The artifact small-ship-derived-after.png must come back 2560x1440 RGBA (colortype 6), 3,494,079 bytes, sha256 7e6e13de - the blob every earlier shipping sample published - so the derived schedule is checked to publish the same pixels before any timing is looked at. A different hash means the derived loader changed output on the shipping path, and that is the finding: report it first, with the decoder used. (2) The worker's stamp must read patch 747d6b5a6d98 at port 9d08f41 in sync, with the model line on /opt/neuralscreen/model-small; OUT OF SYNC voids the run and the answer is a rebuild rather than a reading. (3) Record the median and steady rate beside 26.9 / 27.0 / 32.7 ms as a fourth member of that set, and quote it as no delta: the frame's own scatter is 5.8 ms across two identical runs, and this week's two profile samples of one binary differ by 36%, so the frame cannot carry a small claim. Put the worker's 'input stream closed' mean and the capture / send / display spread medians next to it. (4) Quote gpu_before / gpu_after / idle_waited_s, and compare nothing whose before-gate is BUSY or whose idle_waited_s is non-zero. Nothing is written by this run but its own artifacts."
+}
