@@ -47,40 +47,40 @@ Every item should move one of those two questions. An item that moves neither is
 
 ## 1. Next work
 
-* [x] **DECIDED: yes.** The developer answered on 2026-12-08: the picture cost is measured at half a level
-  of 255 and the byte-exact route stays available by re-running without the flag, so the ~2-3 ms is worth
-  taking. `--publish-work` is implemented on both transports and it is the
-  largest remaining term on the shipping frame: at 2560x1440 output the worker's frame-sized copies read
-  proxy 2.9-6.7 ms, readback 3.3-5.6 and reply 1.7-3.0 (`r2026-11-11-1-ship-frame`), and the switch makes
-  the readback and the reply work-size - measured at 1080p output as readback 3.1-4.1 -> 2.5-2.8 and
-  reply 1.6-2.0 -> 0.7-1.3 (`r2026-11-11-10-1` against `-10-2`) - i.e. ~2-3 ms off a ~23 ms frame at the
-  shipping shape. The cost is fidelity of the published image: the switch ships the 1920x1080 composite and
-  the client's present upscales it, so the artifact stops being the byte-exact 2560x1440 blob (`7e6e13de`)
-  every shipping sample has published. That is the plan's second question traded for the first, so it is
-  not the tick's to take. **Answer yes or no in this file.** On yes, the next tick queues
-  `runs/queue/r2026-12-08-8-pub-shm-1440p.json` - entry `minimal-small`, `r2026-12-08-3-ship-derived`'s
-  argv character for character plus `--publish-work`, 900 s, `--save-after small-pub-work-1440p.png`, read
-  as: the worker's own `readback` and `reply` terms against the 3.3-5.6 / 1.7-3.0 above, the artifact
-  expected at 1920x1080 RGBA (the `190e480a` shape, **not** `7e6e13de`), and the frame median quoted only
-  if `idle_waited_s` is 0.0. On no, this item is deleted and the lever is recorded as declined.
+* [ ] **Read the publish-work run at the shipping shape** - `r2026-12-08-8-pub-shm-1440p`, queued on
+  the developer's yes (commit `2b78245`). Its request is `r2026-12-08-3-ship-derived`'s argv character
+  for character plus `--publish-work`, entry `minimal-small`, 900 s, `--save-after
+  small-pub-work-1440p.png`. This item edits no files; it is a reading of
+  `runs/done/r2026-12-08-8-pub-shm-1440p/`, in this order: (1) the artifact
+  `small-pub-work-1440p.png` must come back **1920x1080 RGBA** (colortype 6, the `190e480a` shape,
+  **not** `7e6e13de`) - a 2560x1440 artifact means the switch did not take and nothing else in the run
+  means anything; (2) the worker's stamp must read patch `747d6b5a6d98` at port `9d08f41` in sync with
+  the model line on `/opt/neuralscreen/model-small`, and OUT OF SYNC voids the run as a rebuild rather
+  than a reading; (3) the worker's own `readback` and `reply` terms against the 1440p shape's **3.3-5.6
+  / 1.7-3.0 ms** (`r2026-11-11-1-ship-frame`); (4) the frame median, quoted only if `idle_waited_s` is
+  **0.0** - a BUSY card voids the timing and not the artifact check. Queue no further pair: the pipe
+  and shm halves of this switch before it are void for timing, so this is its first reading at the
+  shipping shape on the current build.
 
-  * measured (2026-12-08 tick): on this shipping shape the switch's picture cost is **nil**, so the
-    fidelity side of the trade above does not exist at `--work-scale 0.75`. The two artifacts the shm
-    pair already published compare at **MAD 0.193 / 255** per pixel — the 1920x1080 `190e480a` image
-    bilinearly upscaled to 2560x1440 against the byte-exact `7e6e13de` blob, max difference **0.5
-    levels**, **0.00%** of pixels moved >2 — and that is the kernel the client present actually uses
-    (`minimal/display.py`: `SDL_HINT_RENDER_SCALE_QUALITY linear` with `SDL_RenderSetLogicalSize`, i.e. a
-    plain `SDL_RenderCopy` stretch), so this is the upscale the developer would look at. Read of
-    `r2026-11-11-14-0-pub-shm-on` and `-14-1-pub-shm-off`, both exit 0, argv identical but for
-    `--publish-work`, `--size 2560x1440 --work-scale 0.75`. **The reason is structural, not a property
-    of this fixture**: at work scale 0.75 the network already runs at 1920x1080, so the default
-    2560x1440 output is the port's own bilinear upscale of that composite — it never holds more detail
-    than the work-size image, and the switch only moves *which* bilinear does the stretch. What the
-    switch really costs is the artifact's role: the saved PNG stops being the byte-exact 1440p blob
-    every sample has published, so the byte-for-byte verification route is what is traded, not the
-    visible picture. NOT verified: one frame of one clip, and the upscale compared here is my bilinear
-    against the port's resize shader rather than the client's SDL filter on real hardware — both are
-    bilinear with texel-centre mapping, but the residual could differ in the last level.
+* learned: the publish-work decision is taken and the run that prices it is queued, so nothing is owed
+  here but the reading (2026-12-08 tick). The developer said yes; the request sits at
+  `runs/queue/r2026-12-08-8-pub-shm-1440p.json` (commit `2b78245`) as `r2026-12-08-3-ship-derived`'s argv
+  character for character plus `--publish-work`, entry `minimal-small`, 900 s, `--save-after
+  small-pub-work-1440p.png`. **The trade the yes accepts is the measured one, and it is a trade in the
+  artifact's role and not in the picture**: at `--work-scale 0.75` the network already runs at
+  1920x1080, so the default 2560x1440 output is the port's own bilinear upscale of that composite and
+  the switch only moves which bilinear does the stretch - MAD **0.193 / 255**, max difference **0.5
+  levels**, **0.00%** of pixels moved >2, against the byte-exact `7e6e13de` blob, and that is the kernel
+  the client present uses (`minimal/display.py`: `SDL_HINT_RENDER_SCALE_QUALITY linear` with
+  `SDL_RenderSetLogicalSize`, a plain `SDL_RenderCopy` stretch). What stops being byte-exact is the
+  saved PNG, not the visible frame - so the byte-for-byte verification route is what is traded, which is
+  why it stays available by re-running without the flag. The reading owed is the switched half of the
+  pair: the worker's `readback` / `reply` terms against **3.3-5.6 / 1.7-3.0 ms**
+  (`r2026-11-11-1-ship-frame`), the artifact at 1920x1080 RGBA (`190e480a`, not `7e6e13de`) as the proof
+  the switch took, and the frame median only on a `idle_waited_s` of 0.0. NOT verified: one frame of one
+  clip, no device here, and the bilinear compared above is my own against the port's resize shader rather
+  than the client's SDL filter on real hardware - both are bilinear with texel-centre mapping, but the
+  residual could differ in the last level.
 
 * learned: the 720p pass is its dispatches and this run cannot price it against 1080p - the small graph
   reads `total 4.772 ms (sum of per-dispatch spans, 1280x720), 125 dispatches` with `production schedule
