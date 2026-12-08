@@ -1,0 +1,22 @@
+warning: The `native-tls` setting is deprecated and will be removed in a future release. Use `system-certs` instead.
+[worker] serve: 2560x1440, model /opt/neuralscreen/model, shaders /opt/neuralscreen/port/build/shaders, seed 0
+[worker] serve: built from port 9d08f41 (19 modified) patch 747d6b5a6d98548925d315e86f7ba41ce321e128
+[worker] serve: frame channel open (29.5 MB, NeuralScreen_2055940_69bf2249)
+[worker] serve: pixel channel open (2560x1440, 14.7 MB, NeuralScreenOut_2055940_641197)
+[worker] serve: mid-frame channel open (14.7 MB, NeuralScreenOut_2055940_641197m)
+[main] shared memory: frames in and pixels out through /dev/shm (frame 29.5MB, pixels 14.7MB)
+[worker] serve: the caller declared no motion field: the reprojection is the identity
+[worker] serve: and the five-tap history filter is the centre tap, which is the pixel
+[worker] serve: itself - so no published byte can move for it
+[worker] serve: device NVIDIA GeForce RTX 4080 SUPER
+[worker] serve: blend scale 0.7397 (block70.layer0.blend_scale)
+[worker] serve: graph fused (DLSS5VK_UNFUSED not set)
+[worker] serve: warming up (the PTX modules are JIT-compiled on first use)
+[worker] serve: warm-up 3451 ms
+[worker] serve: frame 0 carries reset: no history for this frame, and this frame primes the next
+[worker] serve: head -10.5703..2.1426 mean -0.54321; residual mean 0.1111 0.0057 0.1539 (rgb, head/4), logit mean -3.2555; non-finite 0 of 14745600; first 8 0.4094 0.6533 -0.3296 -0.3892 0.4255 0.6670 -0.3159 -0.2235
+[worker] serve frame 0: 155.2 ms (proxy 3.5 [copy 2.4, submit 1.1], network+composite 59.4, readback 84.6, reply 7.7)
+[worker] serve frame 1: 50.6 ms (proxy 4.7 [copy 2.5, submit 2.2], network+composite 36.2, readback 7.6, reply 2.1)
+[worker] serve frame 2: 47.7 ms (proxy 3.5 [copy 1.8, submit 1.7], network+composite 37.0, readback 4.8, reply 2.5)
+[worker] serve frame 29: 27.1 ms (proxy 3.5 [copy 2.3, submit 1.2], network+composite 14.9, readback 5.1, reply 3.6)
+[worker] serve: input stream closed after 30 frame(s), 36.73 ms mean\n

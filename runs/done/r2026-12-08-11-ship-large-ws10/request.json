@@ -1,0 +1,8 @@
+{
+  "id": "r2026-12-08-11-ship-large-ws10",
+  "entry": "minimal",
+  "args": ["--source", "video", "--input-video", "fixtures/stream-1440p-2s.mp4", "--size", "2560x1440", "--work-scale", "1.0", "--headless", "--frames", "30", "--shm", "--worker-log", "--publish-work", "--save-after", "large-ship-ws10.png"],
+  "timeout_s": 900,
+  "artifacts": ["large-ship-ws10.png"],
+  "note": "The discriminator for the large network's magenta lift: r2026-12-08-10-ship-large's argv with --work-scale 1.0, --frames 30 and its own save name, so the one variable against that run is the work scale (1.0 means the pass resizes nothing and the published blob is 2560x1440, not 1920x1080). The CG-face run that called the large model tone-neutral ran at work scale 1.0; the shipping run at 0.75 lifted R by 26 and B by 47 levels over the stream (means 149.8/127.4/171.7 against the source's 123.6/130.1/124.7). Read the artifact's per-channel means against the source frame: near the source means (within a few levels, as the small net's 122.4/123.2/125.1 are) means the lift is the 0.75 resize path and the large net is usable; near 149.8/127.4/171.7 means the lift is the 71-block network on video content and it is not shippable at these params. Also quote gpu_before / gpu_after / idle_waited_s and the worker's stamp; nothing is measured off a BUSY before-gate."
+}
