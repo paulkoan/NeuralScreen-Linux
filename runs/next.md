@@ -47,20 +47,25 @@ Every item should move one of those two questions. An item that moves neither is
 
 ## 1. Next work
 
-* [ ] **Read the publish-work run at the shipping shape** - `r2026-12-08-8-pub-shm-1440p`, queued on
-  the developer's yes (commit `2b78245`). Its request is `r2026-12-08-3-ship-derived`'s argv character
-  for character plus `--publish-work`, entry `minimal-small`, 900 s, `--save-after
-  small-pub-work-1440p.png`. This item edits no files; it is a reading of
-  `runs/done/r2026-12-08-8-pub-shm-1440p/`, in this order: (1) the artifact
-  `small-pub-work-1440p.png` must come back **1920x1080 RGBA** (colortype 6, the `190e480a` shape,
-  **not** `7e6e13de`) - a 2560x1440 artifact means the switch did not take and nothing else in the run
-  means anything; (2) the worker's stamp must read patch `747d6b5a6d98` at port `9d08f41` in sync with
-  the model line on `/opt/neuralscreen/model-small`, and OUT OF SYNC voids the run as a rebuild rather
-  than a reading; (3) the worker's own `readback` and `reply` terms against the 1440p shape's **3.3-5.6
-  / 1.7-3.0 ms** (`r2026-11-11-1-ship-frame`); (4) the frame median, quoted only if `idle_waited_s` is
-  **0.0** - a BUSY card voids the timing and not the artifact check. Queue no further pair: the pipe
-  and shm halves of this switch before it are void for timing, so this is its first reading at the
-  shipping shape on the current build.
+* learned: the publish-work switch reads clean at the shipping shape - the artifact comes back **1920x1080
+  RGBA** (colortype 6, 2,615,161 bytes, sha256 `190e480a`), the same work-size blob the pipe pair published,
+  so the switch takes through `/dev/shm` and its price is small: the worker's steady `readback` 2.9-5.6 ms and
+  `reply` 0.8-3.3 ms sit at or just below the 3.3-5.6 / 1.7-3.0 window (`r2026-11-11-1-ship-frame`) (2026-12-08
+  tick, read of `r2026-12-08-8-pub-shm-1440p`, exit **0** after 18.2 s, entry `minimal-small`, 300 frames,
+  `r2026-12-08-3-ship-derived`'s argv character for character plus `--publish-work --save-after
+  small-pub-work-1440p.png`, worker stamped patch `747d6b5a6d98` at port `9d08f41` **in sync**, model line
+  `/opt/neuralscreen/model-small`, policy `c16aec89f048`, repo `2b78245` (+81 uncommitted)). All four checks
+  pass as written: the artifact is the work shape and not `7e6e13de`, the stamp is in sync, `idle_waited_s`
+  **0.0** with `gpu_before` WARN (util 14% of the 25% bar) and `gpu_after` WARN (6%), so the frame may be
+  quoted - median **36.6 ms / 27.3 fps steady** (headline 18.2, mean 54.3 ms, whose whole gap is frame 0's
+  4628.5 ms recv warm-up). That median is **not** a price of the switch: it is one run with no off half on
+  this id, 4-9 ms above the 26.9-32.7 band of the five earlier shipping samples on identical argv, and the
+  switch's own best case is the 1.7 -> 3.7 ms display upload it halves, so nothing under ~2 ms is readable
+  here anyway. Stage split on the steady frames: capture 8.9 mean / send 3.9 / recv 39.2 (copy 1.9, waiting
+  37.3) / display 2.2, with the usual out-of-warm-up capture one-off **50.3 ms at frame 131** that does not
+  enter the median. NOT verified: no device here, nothing was re-timed, and the off half that would make the
+  median a delta is not in this run - the byte-exact `7e6e13de` route stays available by re-running without
+  the flag, which is the trade the decision accepted.
 
 * learned: the publish-work decision is taken and the run that prices it is queued, so nothing is owed
   here but the reading (2026-12-08 tick). The developer said yes; the request sits at
