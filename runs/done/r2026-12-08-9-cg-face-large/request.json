@@ -1,0 +1,8 @@
+{
+  "id": "r2026-12-08-9-cg-face-large",
+  "entry": "minimal",
+  "args": ["--source", "image", "--input-image", "fixtures/cg-face-1440p.png", "--size", "2560x1440", "--work-scale", "1.0", "--headless", "--frames", "3", "--shm", "--worker-log", "--save-before", "before.png", "--save-after", "after.png"],
+  "timeout_s": 900,
+  "artifacts": ["before.png", "after.png"],
+  "note": "The A/B that r2026-12-08-8-cg-face needs: identical in every argument and every file, entry minimal instead of minimal-small, so the only variable is the network itself - /opt/neuralscreen/model (the shipping DLSS5 NR weights, 71 blocks) against /opt/neuralscreen/model-small (the derived 31-block one). The small model's pair on this CG face measures luma mean -1.39, contrast ratio x0.9101, and fine-structure energy x1.3148, and the 8x8 tile map says where that energy went: the tiles that gained most (x1.797, x1.567, x1.494) are low-detail background and sleeve at the bottom and left edges, while the tiles with the strongest real edges - the glasses and face at x1600-1920 - moved only x1.051. So the small network is doing a mild global tone shift plus weak-edge amplification, not a selective skin treatment. What is unknown is whether that is the small network's character or DLSS5 NR's, and this run answers it: if the large model's tile map concentrates its gain on the face and leaves the smooth background alone, the small derivation lost something and the ship path should use the large one; if it reads like the small model's, then this pass is a tone-and-weak-edge transform on this content regardless of network size, which is a finding about the intent rather than about the derivation. Judge on the three numbers and the same tile map, not by feel. Do not quote a timing."
+}
