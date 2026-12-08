@@ -1,0 +1,8 @@
+{
+  "id": "r2026-12-08-7-profile-small-720p",
+  "entry": "port-profile-small",
+  "args": ["1280", "720"],
+  "timeout_s": 600,
+  "artifacts": [],
+  "note": "The small model's barrier total at the 720p work size, to sit beside the 6.83 ms mean the client path paid for the same work in r2026-12-08-6-ws-payload-720p. Aimed at a gap that is on the record and unread: port-profile-small at 1920x1080 reads total 3.438 / X 3.538 (r2026-11-11-3-profile-small-1080p) while the client path's split reads 8-9 ms of network at that same 1920x1080 work size (r2026-11-11-5-ship-split), so a 720p point says whether that ~2.5x is per-dispatch or per-pixel. Read: (1) the 'total ... (sum of per-dispatch spans, 1280x720), N dispatches, a barrier after every launch' line and 'production schedule (counter chaining): N dispatches, GPU X ms', 125 dispatches expected; (2) gate as usual - a BUSY gpu_after on a 4-5 s run is the run's own tail, but a non-zero idle_waited_s voids any comparison against 3.438 and leaves only T against X inside the run; (3) or the fixed-cost line '400 trivial dispatches + barriers', 0.406-0.421 ms is baseline scale. Sub-3 ms means the pass is not the client's 6.8 ms and the handoff is; near 6.8 ms means the client path is faithful and the worker's pass is simply the cost."
+}

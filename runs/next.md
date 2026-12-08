@@ -47,14 +47,42 @@ Every item should move one of those two questions. An item that moves neither is
 
 ## 1. Next work
 
-* learned: the payload probe is queued and unread - `runs/queue/r2026-12-08-6-ws-payload-720p.json`,
-  300 headless frames at `--size 1280x720 --work-scale 1.0` on `minimal-small` (the ladder's argv with
-  the output quartered), so the wire carries 4x fewer bytes and the frame's response is the reading
-  (2026-12-08 tick, no device here - nothing re-timed). The question it answers is the one the flat
-  ladder left: a median near **10 ms** against the ladder's 22.9 / 23.0 at 2560x1440 makes the frame
-  payload-bound, above **~19 ms** makes it round-trip latency, and the stage line separates the two -
-  `capture` runs at a 720p output here, so if capture falls and `recv` does not, the transport is not the
-  cost and the handoff is. Nothing else moved this tick: no source file was touched and no default changed.
+* [ ] `runs/queue/r2026-12-08-7-profile-small-720p.json` - entry `port-profile-small`, args `1280 720`,
+  600 s; this item edits no source file - it adds that one queue file and nothing else. It reads the
+  small model's own pass cost at the 720p work size, to sit beside the **6.83 ms mean** the client path
+  paid for the same work in `r2026-12-08-6-ws-payload-720p`. The gap it is aimed at is on the record and
+  unread: `port-profile-small` at 1920x1080 reads **3.438 / X 3.538** (`r2026-11-11-3-profile-small-1080p`)
+  while the client path's split reads **8-9 ms** of `network` at that same 1920x1080 work size
+  (`r2026-11-11-5-ship-split`), and a 720p barrier total says whether that ~2.5x is per-dispatch or
+  per-pixel - which is the only lever left on the ~20 ms the shipping 1440p frame spends inside the
+  worker. Read: the `total ... (sum of per-dispatch spans, 1280x720), N dispatches` line and
+  `production schedule (counter chaining): N dispatches, GPU X ms`, **125 dispatches** expected; gate as
+  usual, where a BUSY `gpu_after` on a 4-5 s run is the run's own tail and a non-zero `idle_waited_s`
+  voids the cross-run 3.438 comparison and leaves only T against X inside the run. **Sub-3 ms** means the
+  pass is not the client's 6.8 ms and the handoff is; **near 6.8 ms** means the client is faithful and the
+  worker is simply the cost.
+
+* learned: quartering the frame moves the frame by **9.5 ms** and the residue is not handoff - 720p output
+  reads median **13.5 ms / 73.9 fps steady** (headline 34.5, mean 28.3 ms, whose whole gap from the median is
+  frame 0's 4060.4 ms recv) against the ladder's **23.0** at 2560x1440, so the answer sits between the item's
+  two branches: not the ~10 ms that would make the frame purely payload-bound, and not the ~19 ms that would
+  make it round-trip latency (2026-12-08 tick, read of `r2026-12-08-6-ws-payload-720p`, exit **0** after 9.4 s,
+  entry `minimal-small`, `--source video --input-video fixtures/stream-1440p-2s.mp4 --size 1280x720
+  --work-scale 1.0 --headless --frames 300 --shm --worker-log`, worker stamped patch `747d6b5a6d98` at port
+  `9d08f41` **in sync**, model `/opt/neuralscreen/model-small`, policy `c16aec89f048`, repo `4cd1e7e`
+  (+81 uncommitted)). **The frame is exactly its stages at this size**: capture median **6.0** (spread
+  4.7 / 6.0 / 52.7 at frame 263), send **1.1** (0.6 / 1.1 / 3.7 at frame 87), recv **6.3** (5.1 / 6.3 / 4060.4
+  at frame 0, the warm-up), display **0.0**, and 6.0 + 1.1 + 6.3 = 13.4 against the 13.5 median, so no queue
+  or handoff term is hiding between the stage lines. **The client's wait tracks the worker's own line at both
+  sizes** - recv median 6.3 against the worker's **6.83 ms mean** here, 22.1 against 20.23 in
+  `r2026-11-11-1-ship-frame` - so the transport adds ~0-2 ms and the frame is the worker plus capture plus
+  send; the 9.5 ms therefore belongs to the pass (~7 ms of it, the worker's own mean falling 13.84 -> 6.83)
+  and to the frame-sized copies, and the item above reads the pass half. Both one-offs are outside the
+  warm-up and neither enters the median: capture 52.7 ms at frame 263 (the frame-43/87/131/263 shape the
+  1440p runs carry) and send 3.7 ms at frame 87. NOT quoted as a price: `idle_waited_s` is **30.0** here
+  against **0.0** on both ladder halves (`gpu_before` WARN 15% of the 25% bar only after waiting 30 s,
+  `gpu_after` BUSY 37%), so 23.0 -> 13.5 is a direction and not a measured step, and the ladder printed its
+  stage figures as means where these are medians, so no stage delta crosses the two runs.
 
 * learned: the work-scale ladder is **flat** - 1280x720 work reads median **22.9 ms / 43.6 fps** and
   2560x1440 work **23.0 ms / 43.4 fps**, so 4x the network area buys **0.1 ms** of frame and the frame is
