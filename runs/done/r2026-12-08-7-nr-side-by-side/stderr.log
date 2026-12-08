@@ -1,0 +1,21 @@
+warning: The `native-tls` setting is deprecated and will be removed in a future release. Use `system-certs` instead.
+[worker] serve: 2560x1440, model /opt/neuralscreen/model-small, shaders /opt/neuralscreen/port/build/shaders, seed 0
+[worker] serve: built from port 9d08f41 (19 modified) patch 747d6b5a6d98548925d315e86f7ba41ce321e128
+[worker] serve: frame channel open (29.5 MB, NeuralScreen_1430951_0a783469)
+[main] shared memory: frames in and pixels out through /dev/shm (frame 29.5MB, pixels 14.7MB)
+[worker] serve: pixel channel open (2560x1440, 14.7 MB, NeuralScreenOut_1430951_1fc023)
+[worker] serve: mid-frame channel open (14.7 MB, NeuralScreenOut_1430951_1fc023m)
+[worker] serve: the caller declared no motion field: the reprojection is the identity
+[worker] serve: and the five-tap history filter is the centre tap, which is the pixel
+[worker] serve: itself - so no published byte can move for it
+[worker] serve: device NVIDIA GeForce RTX 4080 SUPER
+[worker] serve: blend scale 0.7671 (block30.layer0.blend_scale)
+[worker] serve: graph fused (DLSS5VK_UNFUSED not set)
+[worker] serve: warming up (the PTX modules are JIT-compiled on first use)
+[worker] serve: warm-up 3459 ms
+[worker] serve: frame 0 carries reset: no history for this frame, and this frame primes the next
+[worker] serve: head -13.7812..2.4688 mean -0.62136; residual mean -0.0039 -0.0067 -0.0093 (rgb, head/4), logit mean -2.4057; non-finite 0 of 14745600; first 8 0.0006 -0.0039 -0.0233 -0.7676 -0.0042 0.0004 -0.0207 -0.8159
+[worker] serve frame 0: 156.0 ms (proxy 5.4 [copy 3.7, submit 1.7], network+composite 51.5, readback 91.4, reply 7.7)
+[worker] serve frame 1: 36.8 ms (proxy 5.4 [copy 3.5, submit 1.9], network+composite 23.3, readback 5.9, reply 2.2)
+[worker] serve frame 2: 36.1 ms (proxy 4.5 [copy 2.5, submit 2.0], network+composite 24.5, readback 4.9, reply 2.2)
+[worker] serve: input stream closed after 3 frame(s), 76.30 ms mean\n

@@ -1,0 +1,8 @@
+{
+  "id": "r2026-12-08-7-nr-side-by-side",
+  "entry": "minimal-small",
+  "args": ["--source", "image", "--input-image", "fixtures/youtube-1440p.png", "--size", "2560x1440", "--work-scale", "1.0", "--headless", "--frames", "3", "--shm", "--worker-log", "--save-before", "before.png", "--save-after", "after.png"],
+  "timeout_s": 600,
+  "artifacts": ["before.png", "after.png"],
+  "note": "The benefit half of the question, for a human eye rather than a benchmark. Every performance reading so far says nothing about whether the picture is better than the stream it came from - byte-identical to the reference only says the port is faithful to DLSS NR, not that NR is worth having - so this run exists to produce one frame's before and after from the same iteration, which is the only way a difference can be looked at at all. --save-before writes the frame the pass was GIVEN and --save-after writes what it returned, and the pair comes from the same loop iteration by construction, so a side-by-side of the two images is a true pair and not two samples. Source is fixtures/youtube-1440p.png: real 1440p video content, a still, which is the closest thing in the repository to a stream without needing a live capture and the portal. --work-scale 1.0 so this is the full-quality path and not a downscaled one, --frames 3 so the saved pair is a warmed-up frame rather than the worker's black frame 0, --shm and --worker-log to match the shipping shape. Nothing is measured here and nothing should be quoted as a timing. Do NOT judge the pair by eye in the run report: publish both files and let the human look."
+}
