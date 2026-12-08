@@ -1,0 +1,8 @@
+{
+  "id": "r2026-12-08-10-ship-large",
+  "entry": "minimal",
+  "args": ["--source", "video", "--input-video", "fixtures/stream-1440p-2s.mp4", "--size", "2560x1440", "--work-scale", "0.75", "--headless", "--frames", "300", "--shm", "--worker-log", "--publish-work", "--save-after", "large-ship-after.png"],
+  "timeout_s": 900,
+  "artifacts": ["large-ship-after.png"],
+  "note": "The shipping shape with the large network, which the face pair says is the one that carries the effect: entry minimal instead of minimal-small, everything else identical to r2026-12-08-8-pub-shm-1440p (video fixture, 2560x1440, work scale 0.75, 300 frames, --shm, --worker-log, --publish-work), so the only variable is the weights. The question it answers: does the effect cost frame time? The ladder says probably not - at 0.5 and 1.0 work scale the frame read 22.9 and 23.0 ms with the small network, so quadrupling the dispatched area moved nothing and the dispatches are not on the critical path. The large network's dispatch total is 6.296 ms against the small's 3.446 at 1080p, a 2.85 ms difference that should therefore also not appear. If this run's median reads about 23 ms, the large network is free at the shipping shape and there is no performance reason to ship the one that does not carry the effect; if it reads about 26 ms, the 2.85 ms is real and the trade is 3 ms against the whole visual point of the project. Read the median and never the headline, quote it only if idle_waited_s is 0.0, and compare against 22.9 / 23.0. Also check the artifact is 1920x1080 RGBA as in the small-net publish-work run, since the switch must still be working."
+}
