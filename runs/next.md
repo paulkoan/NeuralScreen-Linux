@@ -33,6 +33,24 @@ anything there.
 
 ## 1. Next work
 
+* **A work-scale ladder at 1440p, to say whether the frame is dispatch-bound or overhead-bound.** The
+  shipping shape reads median **31.4 ms** at `--work-scale 0.75` with the small model
+  (`r2026-12-08-3-ship-derived`, 31.9 fps steady), and the worker's own dispatch spans are **8.276 ms**
+  (`r2026-12-08-2-profile-small-1080p`), so roughly 20 ms of a 31 ms frame is not dispatches. The reader
+  says where it waits: `recv split (means): copy 1.9ms + waiting 32.4ms`, the copy being ours; the recv
+  spread median is 20.8. Before instrumenting the worker, one cheap question discriminates the two
+  explanations. If the frame scales with the work area, the dispatches dominate and the ladder's slope is
+  the answer. If it barely moves, the per-frame overhead is the cost - 2560x1440 RGBA in and out at 14.7 MB
+  each, plus 125 barrier round-trips - and no smaller network will help, which would redirect the next
+  work at the transfers and the handoff instead of at the model.
+  Three points, one variable: entry `minimal-small`, args `["--source","video","--input-video",
+  "fixtures/stream-1440p-2s.mp4","--size","2560x1440","--headless","--frames","300","--shm",
+  "--worker-log"]` with `--work-scale 0.5` and `--work-scale 1.0`; the 0.75 point is the shipped sample
+  above. Read the **median** of the `timing:` line and never the headline (the frame-0 warm-up puts
+  3859.5 ms in the mean), and record the worker's dispatch line where the run prints one, so the slope is
+  read against dispatches rather than against the clock. 720p is the reading and 1080p corroboration; this
+  pair is deliberately the same mechanical path, so the comparison holds.
+
 * learned: the shipping client path now serves the derived 31-block schedule and publishes the same bytes -
   the artifact is **2560x1440 RGBA** (colortype 6, 3,494,079 bytes, sha256 `7e6e13de`), byte-identical to the
   blob all seven earlier shipping samples published, so the derived loader moves no pixel (2026-12-08 tick,

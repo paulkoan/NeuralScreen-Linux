@@ -1,0 +1,8 @@
+{
+  "id": "r2026-12-08-4-ws-ladder-05",
+  "entry": "minimal-small",
+  "args": ["--source", "video", "--input-video", "fixtures/stream-1440p-2s.mp4", "--size", "2560x1440", "--work-scale", "0.5", "--headless", "--frames", "300", "--shm", "--worker-log"],
+  "timeout_s": 900,
+  "artifacts": [],
+  "note": "The bottom rung of the work-scale ladder, one variable from the shipped sample: everything is r2026-12-08-3-ship-derived's argv (entry minimal-small, --size 2560x1440 --headless --frames 300 --shm --worker-log) except --work-scale, which goes 0.75 -> 0.5. The question: the shipping shape reads median 31.4 ms while the worker's dispatch spans are 8.276 ms, so ~20 ms of the frame is not dispatches, and the two explanations are 'dispatches dominate and the smaller work area shows it' or 'per-frame overhead dominates and it barely moves'. This is the rung that separates them: at 0.5 the internal area is 1280x720, a quarter of 0.75's 1920x1080, so a dispatch-bound frame should fall towards a third of 31.4 ms. Read the MEDIAN of the timing line (never the headline - frame 0's warm-up puts 3859.5 ms in the recv mean), plus the worker's dispatch line if this run prints one, and compare against 31.4 ms median / 31.9 fps steady. Do not treat the picture as shippable: 0.5 is a measurement rung, and the quality cost of a quarter of the internal area is not a switch anyone asked for."
+}

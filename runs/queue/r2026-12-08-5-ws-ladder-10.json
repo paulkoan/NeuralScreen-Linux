@@ -1,0 +1,8 @@
+{
+  "id": "r2026-12-08-5-ws-ladder-10",
+  "entry": "minimal-small",
+  "args": ["--source", "video", "--input-video", "fixtures/stream-1440p-2s.mp4", "--size", "2560x1440", "--work-scale", "1.0", "--headless", "--frames", "300", "--shm", "--worker-log"],
+  "timeout_s": 900,
+  "artifacts": [],
+  "note": "The top rung of the work-scale ladder: r2026-12-08-3-ship-derived's argv with --work-scale 0.75 -> 1.0, everything else identical. This is the point where the internal area equals the presented area (2560x1440, no downscale), so it is both the upper bound on dispatch cost and the quality reference: if the frame is dispatch-bound the ladder's three medians (this, 31.4 at 0.75, and r2026-12-08-4's 0.5) will sit near a line through the areas, and the slope is what a bigger card would buy. If 0.5, 0.75 and 1.0 are within the box's own scatter the frame is overhead-bound and the next item should be the transfers and the handoff rather than anything about the model or the work area. Read the MEDIAN of the timing line, not the headline (the frame-0 warm-up is 3859.5 ms in the mean), and record the worker's dispatch line if printed. Expect this to be the slowest of the three and do not gate it on that - a slow rung that sits on the line is the useful outcome, and one that stops improving says the overhead ceiling is near."
+}
