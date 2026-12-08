@@ -59,16 +59,32 @@ that lost its picture.
 
 ## 1. Next work
 
-* **Run the large/small A/B on the one natural-content fixture** - `runs/queue/r2026-12-08-12-yt-natural.json`
-  and `runs/queue/r2026-12-08-13-yt-natural-small.json` are queued in this commit:
-  `r2026-12-08-9-cg-face-large`'s argv character for character with `--input-image fixtures/youtube-1440p.png`,
-  `--save-before yt-before.png` and `--save-after yt-large-after.png` / `yt-small-after.png`, entries
-  `minimal` / `minimal-small`, 3 frames, 900 s. The pair differs only in the weights, and it is the only
-  natural (photographic) content in the repo: `fixtures/youtube-1440p.png`, 2560x1440. Read both artifacts on
-  one instrument - the three numbers the CG face got (luma mean, contrast ratio, FIND_EDGES energy) plus the
-  8x8 tile map - and ask whether the large net stays tone-neutral on photographs or wears the colour-bar
-  card's saturated-primaries shift. No timing may be quoted from 3 frames. This item authorises no file edit;
-  it is satisfied by the reading, which is the next tick's.
+* learned: on photographic content the large network is tone-neutral, so the colour-bar card's
+  saturated-primaries shift is the card and not the pass (2026-12-08 tick, read of
+  `r2026-12-08-12-yt-natural` against `r2026-12-08-13-yt-natural-small`, both exit **0** after 6.7 s / 7.1 s,
+  entries `minimal` / `minimal-small`, identical argv but the weights: `--source image --input-image
+  fixtures/youtube-1440p.png --size 2560x1440 --work-scale 1.0 --headless --frames 3 --shm --worker-log
+  --save-before yt-before.png`, worker patch `747d6b5a6d98` at port `9d08f41` **in sync** on both, policy
+  `c16aec89f048`; the two `yt-before.png` files are one 2,570,933-byte blob, sha256 `04386f22`, so the only
+  variable is the network). Measured here with the same PIL-free reader and instrument as the CG face - source
+  luma mean **52.225**, channel means **50.1 / 52.5 / 55.5** - the large net reads luma **51.832** (delta
+  **-0.393**), channels **50.4 / 52.0 / 54.6**, contrast **x0.9411**, FIND_EDGES **x1.0749**, MAD **5.08 /
+  5.13 / 5.53**; the small net reads luma **50.424** (**-1.801**), channels **49.1 / 50.5 / 53.2**, contrast
+  **x0.9109**, edges **x1.0335**, MAD **2.41 / 3.03 / 2.93**. That is the item's tone-neutral branch: every
+  large-net channel mean moves under one level where the card read **+26 R / +47 B**, and no whole-frame cast,
+  so the shift measured at ws 1.0 on the colour bars needs saturated primaries to appear. The edge map says the
+  gain is selective in the same direction as the CG face and half its size - centre columns **x1.10-1.34**
+  (y1 x2 1.332, y1 x4 1.342, y5 x3 1.563) over a floor of **1.02-1.10**, against the face's x1.38 max /
+  x1.05 background - with both nets' one spike at the bottom-centre tiles (y7 x3/x4: **3.457 / 3.528** large,
+  **2.835 / 2.483** small) where the source's own edge energy is near zero, i.e. content and not a network
+  difference. What the large net pays is contrast, **x0.9411** against the small one's **0.9109**, and it sits
+  5.2 levels of MAD from the source where the small net sits 2.8 - so on a photograph the large net holds tone
+  and adds edge where the small one darkens and flattens, the same ordering the CG face found. No timing is
+  quoted (3 frames). NOT verified: one still, at work scale 1.0, where the shipping path runs 0.75 - the
+  absence of a cast does not depend on the resize, but the 6% contrast loss does, and whether that or the edge
+  gain reads as texture on a moving picture is a pair of eyes, not this instrument. **The shipping network is
+  still the large one, and now its picture costs nothing on natural content either; the open half of the
+  project is performance, where the large net's own worker line is 25.4 ms against a 16.7 ms budget.**
 
 * learned: the large network's colour shift is the network and not the 0.75 resize path, and the clip it was
   measured on is a **colour-bar test card**, so that reading says nothing about video content (2026-12-08 tick,
