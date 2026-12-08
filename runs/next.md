@@ -47,23 +47,14 @@ Every item should move one of those two questions. An item that moves neither is
 
 ## 1. Next work
 
-* **One 720p shipping-shape probe, to price the payload rather than the network.** The work-scale ladder
-  answered its own question flat - 4x the network area bought **0.1 ms** of a 23 ms frame - so a frame's
-  cost is the round trip and the handoff, not the dispatches and not the area: the client's `recv` term
-  reads 25-28 ms mean where the worker's own frame is 11.8-13.8 ms mean, and the network's whole share of
-  the ladder was ~2 ms. Payload size is the next thing that separates the two explanations, because the
-  network is now known not to be it: shrink every buffer on the wire 4x and see whether the frame follows.
-  One run, entry `minimal-small`, args `["--source","video","--input-video","fixtures/stream-1440p-2s.mp4",
-  "--size","1280x720","--work-scale","1.0","--headless","--frames","300","--shm","--worker-log"]`,
-  timeout 900 s, no artifacts. It writes only `runs/queue/r2026-12-08-6-ws-payload-720p.json` and touches
-  no source file. Read the **median** of the `timing:` line and never the headline, and quote the stage
-  line beside it: `capture` runs at a 720p output here rather than the 1440p chain, so the three terms have
-  to be read separately - if `capture` falls and `recv` does not, the transport is not the cost and the
-  handoff is. Against **22.9 / 23.0 ms** at 2560x1440 (this tick's pair: same policy, same binary,
-  `idle_waited_s` 0.0): a median near **10 ms or below** makes the frame payload-bound and puts the work on
-  the shm channel's frame size and the readback; a median **above ~19 ms** makes it round-trip latency,
-  which no buffer shrink will move, and redirects the work at what sits between `send` and the worker's
-  first dispatch. Gate as usual: quote nothing if `idle_waited_s` is non-zero or `gpu_before` is BUSY.
+* learned: the payload probe is queued and unread - `runs/queue/r2026-12-08-6-ws-payload-720p.json`,
+  300 headless frames at `--size 1280x720 --work-scale 1.0` on `minimal-small` (the ladder's argv with
+  the output quartered), so the wire carries 4x fewer bytes and the frame's response is the reading
+  (2026-12-08 tick, no device here - nothing re-timed). The question it answers is the one the flat
+  ladder left: a median near **10 ms** against the ladder's 22.9 / 23.0 at 2560x1440 makes the frame
+  payload-bound, above **~19 ms** makes it round-trip latency, and the stage line separates the two -
+  `capture` runs at a 720p output here, so if capture falls and `recv` does not, the transport is not the
+  cost and the handoff is. Nothing else moved this tick: no source file was touched and no default changed.
 
 * learned: the work-scale ladder is **flat** - 1280x720 work reads median **22.9 ms / 43.6 fps** and
   2560x1440 work **23.0 ms / 43.4 fps**, so 4x the network area buys **0.1 ms** of frame and the frame is
