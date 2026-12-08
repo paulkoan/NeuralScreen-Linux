@@ -1,0 +1,8 @@
+{
+  "id": "r2026-12-08-1-profile-small-1080p",
+  "entry": "port-profile-small",
+  "args": ["1920", "1080"],
+  "timeout_s": 600,
+  "artifacts": [],
+  "note": "The profile-small read r2026-12-04d owed, on the binary r2026-12-08-0-build is rebuilding. r2026-12-04d exited 0 and did print a graph - 125 dispatches, total 10.165 ms, production schedule GPU 6.846 ms, fixed-cost probe 0.408 ms - but (a) its stage table still labels the post block 'block 70 c32', so it is not the newest cut, and (b) every row is ~3.3x the 3.438 ms / 3.538 ms sample of r2026-11-11-3-profile-small-1080p with the probe unmoved, gpu_before WARN only after a 75 s wait and gpu_after BUSY at 51% of the 25% bar, so its timings are void. Read, in this order: (1) the stage table must carry 'block 30 c32' and no 'block 70' at all - that is the proof the newest cut reached the card; (2) the model line /opt/neuralscreen/model-small and the patch stamp 5e18ba857919 in sync (port-profile prints no stamp, so quote the build's); (3) the 'total ... (sum of per-dispatch spans, 1920x1080), N dispatches' and 'production schedule (counter chaining): N dispatches, GPU X ms' lines, 125 dispatches expected, against 3.438 / X 3.538 (r2026-11-11-3) and 3.446 (r2026-11-10-profile-small-c) - but quote them as a comparison only if gpu_before is not UNKNOWN, idle_waited_s is 0.0 and gpu_after is not BUSY; otherwise record them as void and say which field voided them."
+}
