@@ -33,23 +33,43 @@ anything there.
 
 ## 1. Next work
 
-* learned: the derived small graph's first GPU run never reached the card, so `block 30` against `block 70`
-  is still unread and no number exists (`r2026-12-04c-profile-small-1080p`, exit **1** after 0.0 s, entry
-  `port-profile-small`, `bash tools/port_profile.sh 1920 1080`, policy `c16aec89f048`, report carries only the
-  header `binary: /opt/neuralscreen/port/build/dlss5vk` / `model: /opt/neuralscreen/model-small` /
-  `size: 1920x1080, minimum of 7 frames per dispatch`). Its stderr is
-  `error: vkEnumeratePhysicalDevices(instance_, &count, nullptr) failed: -3` - the instance is built and the
-  card is not enumerated, so the failure is upstream of the schedule loader and this is **not** the item's
-  `block 70` branch: nothing about the graph was printed, no total, no PNG, `artifacts` empty. The gate's own
-  probes agree the card was not visible - `gpu_before` and `gpu_after` both read **UNKNOWN (nothing else is
-  using the card)** rather than WARN, so the box's Vulkan state inside the runner's sandbox is what failed,
-  and the same policy digest ran the two `port-schedule` reads to exit 0 minutes earlier, which puts the fault
-  in the card/ICD path and not in the binary the repair built. The read is re-queued unchanged on a fresh id,
-  `runs/queue/r2026-12-04d-profile-small-1080p.json` (same entry, same two args, 600 s, note carrying the
-  three readings and the `block 30` / 3.438 / 125 / 3.446 / 6.296-6.522 scale), because a run that produced no
-  measurement is repeated rather than read. If the repeat dies on the same `vkEnumeratePhysicalDevices` line,
-  the card is not reachable from the runner's sandbox and the next tick must stop requeueing and say so: that
-  is a person at the box (the unit's device/ICD environment), not another request.
+* Next: rebuild the port from main's patch and re-read the small graph on it. Queue
+  `runs/queue/r2026-12-08-0-build.json` (`port-build`, args `[]`, 900 s - the stamp must read patch
+  `5e18ba857919` at port `9d08f41` in sync, 17 shader modules / 78 PTX kernels) and behind it
+  `runs/queue/r2026-12-08-1-profile-small-1080p.json` (`port-profile-small`, args `1920 1080`, 600 s).
+  The profile must print `block 30 c32` in its stage table and no `block 70`; its `total` and `X` lines
+  are compared against 3.438 / 3.538 (`r2026-11-11-3-profile-small-1080p`) only if `gpu_before` is not
+  UNKNOWN, `idle_waited_s` is 0.0 and `gpu_after` is not BUSY. Files this tick writes: `runs/next.md`
+  and those two queue JSONs - no source is edited, because main's patch already derives the post label
+  and what is missing is a build of it.
+
+* learned: the derived small graph did reach the card, but the binary that ran it is an earlier cut of the
+  same commit - the post block still prints `block 70 c32` where main's patch prints `block 30 c32`, and
+  the patch that fixes it has never been built (2026-12-08 tick, read of `r2026-12-04d-profile-small-1080p`,
+  exit **0** after 5.1 s, entry `port-profile-small`, `bash tools/port_profile.sh 1920 1080`, policy
+  `c16aec89f048`, model line `/opt/neuralscreen/model-small`). The earlier attempt `r2026-12-04c` died with
+  `error: vkEnumeratePhysicalDevices(instance_, &count, nullptr) failed: -3` and never enumerated the card,
+  so this repeat answered the only open question it could have: the profile runs, and it printed
+  `125 dispatches` with a genuinely derived stage table - blocks 0-29, `vit` at 11-18, and exactly the
+  transitions the 31-block schedule names - which is the small graph and not the 71-block one. **What the
+  run says the box is running is the finding, and it is a label**: `experiments/opendlss_port/linux-port.patch`
+  on main replaces `kernels_.setStageLabel("block 70 c32")` with
+  `kernels_.setStageLabel("block " + std::to_string(post) + " c32")` and takes the post tensor from
+  `schedule_.stage("post").first`, so a binary built from that patch labels this model's post block
+  `block 30 c32`; this one labels it `block 70`. Since the derived vit range and the derived block loops are
+  in the same table, the build is an intermediate cut of the derivation commit and not the pre-derivation
+  code (which would have walked 71 blocks). The patch file on main hashes to **5e18ba857919**
+  (`sha256sum experiments/opendlss_port/linux-port.patch`), and no `port-build` has run since that re-cut,
+  which is why the item above builds before it reads. **The timings are void and are compared nowhere**:
+  `total 10.165 ms (sum of per-dispatch spans, 1920x1080), 125 dispatches` and `production schedule
+  (counter chaining): 125 dispatches, GPU 6.846 ms` against `r2026-11-11-3-profile-small-1080p`'s
+  3.438 / 3.538 on the same 125 dispatches, with every row ~3.3x (`block32_ptx 34560w f74` 1.162 against
+  0.352, `ffn_ptx 8640x256 e8 r4` 0.464 against 0.144-ish scale) while the fixed-cost probe holds at
+  **0.408 ms** - and the gate is the contended-card signature: `gpu_before` WARN only `after waiting 75s`,
+  `gpu_after` **BUSY [util 51% of the 25% bar]**, so neither T nor X is a sample. The post block's own
+  span reads 1.133 ms (`block32_ptx 34945w f48`), second only to `block 0`'s 1.162, which scales with the
+  rest and says nothing about the label question. NOT verified: no device here, so nothing was built or
+  re-timed this tick, and the 3.3x is attributed to the card by the probe plus the gate, not proven.
 
 * learned: the schedule pair read exactly the strings it predicted, both halves, so the derived loader is on
   the box and the small network's block count and stage table now come from the model itself (2026-12-04b

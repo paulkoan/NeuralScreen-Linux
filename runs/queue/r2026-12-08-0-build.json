@@ -1,0 +1,8 @@
+{
+  "id": "r2026-12-08-0-build",
+  "entry": "port-build",
+  "args": [],
+  "timeout_s": 900,
+  "artifacts": [],
+  "note": "Rebuild the port from main's patch. This is the run r2026-12-04d proved is owed: that profile printed the derived 31-block stage table (blocks 0-29, vit 11-18, the transitions the derived schedule names) yet labelled the post block 'block 70 c32', and the only place that string can come from is the pre-re-cut source - experiments/opendlss_port/linux-port.patch on main replaces the literal `kernels_.setStageLabel(\"block 70 c32\")` with `kernels_.setStageLabel(\"block \" + std::to_string(post) + \" c32\")`, so the binary on the box is an earlier cut of the same commit. Read the stamp: the patch id must be 5e18ba857919 (sha256 of experiments/opendlss_port/linux-port.patch on main) at port 9d08f41, in sync, with 17 shader modules / 78 PTX kernels. A compile error naming resize_rgba8 or nr_schedule is this build's own fault and needs a line in the report, not a requeue."
+}
