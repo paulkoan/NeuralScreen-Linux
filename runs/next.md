@@ -47,6 +47,28 @@ Every item should move one of those two questions. An item that moves neither is
 
 ## 1. Next work
 
+* learned: the CG-face A/B answers its own question and the answer is that the **small derivation lost the selective
+  part** - the large model concentrates its edge gain on the face while the 31-block one spends its gain on the frame's
+  low-detail edges and darkens the picture (2026-12-08 tick, read of `r2026-12-08-9-cg-face-large` against
+  `r2026-12-08-8-cg-face`; exit **0** after 9.3 s, entry `minimal`, 3 frames, `--source image --input-image
+  fixtures/cg-face-1440p.png --size 2560x1440 --work-scale 1.0 --shm --save-before/--save-after`, worker patch
+  `747d6b5a6d98` at port `9d08f41` **in sync**, policy `c16aec89f048`; both runs' `before.png` are the same
+  3,709,555-byte file, so the only variable is the network). Both pairs were measured here with one instrument,
+  because PIL is unusable in this sandbox and two interpreters' filters cannot be compared (`FIND_EDGES` = the
+  3x3 centre-8 kernel on luma, clipped; it reproduces the numbers quoted for `-8` to 1-2% - this tick reads `-8` at
+  luma mean **-1.528**, contrast **x0.9044**, energy **x1.3278** against the earlier **-1.39 / x0.9101 / x1.3148**):
+  large **+0.224 / x0.9661 / x1.1959** with MAD rgb 6.77 / 6.21 / 5.75, small **-1.528 / x0.9044 / x1.3278** with
+  MAD 2.84 / 4.23 / 3.55 - the large model barely moves tone, keeps 97% of the contrast and adds 20% edge energy,
+  the small one darkens 1.5 levels, flattens contrast 10% and adds 33%. The 8x8 tile map names the difference: the
+  small model's top tiles are all border and low-detail background (col 0/1, rows 5-7:
+  **4.179 / 2.766 / 2.134 / 1.959 / 1.881 / 1.753**) with the named face tiles at col 5 reading **~1.05**, while the
+  large model's top tiles are the face column (col 4, x1280-1600: **1.372-1.582**, **1.979** at row 7) over a flat
+  **1.05-1.12** background. That is the item's first branch, and it is a finding about the derivation: at 31 blocks
+  the pass keeps the tone-and-weak-edge transform and loses the selective facial texture. No timing is quoted (the
+  request forbids one and 3 frames is no sample), and nothing is queued off it - the large model is the dearer pass
+  on this card, so **which network ships is a quality-against-frame-rate call for the developer**, and `runs/next.md`
+  holds no live work item until one is written.
+
 * learned: the publish-work switch reads clean at the shipping shape - the artifact comes back **1920x1080
   RGBA** (colortype 6, 2,615,161 bytes, sha256 `190e480a`), the same work-size blob the pipe pair published,
   so the switch takes through `/dev/shm` and its price is small: the worker's steady `readback` 2.9-5.6 ms and
