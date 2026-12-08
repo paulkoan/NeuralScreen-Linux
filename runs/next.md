@@ -33,16 +33,28 @@ anything there.
 
 ## 1. Next work
 
-* Next: one repeat of the small-graph profile on the newest cut, because its timings were voided by
-  `gpu_after` BUSY while its labels were not. Queue `runs/queue/r2026-12-08-2-profile-small-1080p.json`
-  (`port-profile-small`, args `1920 1080`, 600 s) - `r2026-12-08-1`'s request character for character.
-  Read the `total ... , 125 dispatches` and `production schedule (counter chaining): 125 dispatches,
-  GPU X ms` lines; if `idle_waited_s` is 0.0 and `gpu_before` is not UNKNOWN, compare them against
-  3.438 / 3.538 only if `gpu_after` is not BUSY - and if it is BUSY again at ~63% after a 5 s run whose
-  `gpu_before` read WARN 5%, record the after-probe as the run's own tail and compare T against X inside
-  the run instead. If the repeat lands at 3.4-3.6 the earlier point was a slow card; if it lands near
-  10.4 again, the number is stable and the 3.438 / 3.538 baseline belongs to the older binary. Files this
-  tick writes: `runs/next.md` and that one queue JSON - no source is edited.
+* learned: the repeat landed at **8.276 ms** with the production schedule at **4.983 ms** - outside both of
+  the item's branches - and the card, not the binary, is what moved: one cut now has two samples reading
+  125 dispatches at 10.372 / 7.794 (`r2026-12-08-1`) and 8.276 / 4.983 (`r2026-12-08-2`), a 36% spread on X,
+  so no profile reading on this box can attribute the 3.438 / 3.538 baseline to the older binary or to a slow
+  card (2026-12-08 tick, read of `r2026-12-08-2-profile-small-1080p`, exit **0** after 4.6 s, entry
+  `port-profile-small`, `bash tools/port_profile.sh 1920 1080`, policy `c16aec89f048`, `gpu_before` WARN 21%
+  **after waiting 30 s**, `idle_waited_s` 30.0, `gpu_after` **BUSY [util 49% of the 25% bar]**). The item's
+  comparison against 3.438 / 3.538 is not allowed (`gpu_after` is BUSY), and its intra-run substitute reads
+  T - X = **3.29 ms** where the baseline run read X 0.1 ms *above* T - 125 barrier round-trips waiting 26 us
+  each on a card that was still working, which is the contended shape and not a cost the baseline showed. The
+  label answer is unchanged and this run agrees with it: `post` at 30 printed as `block 30 c32`, no `block 70`
+  in the table, and the per-stage table is the derived 31-block shape (blocks 0-29, `vit` 11-18, projection
+  rows at their derived indices). **What a single run needs and this cut does not print**: the fixed-cost
+  probe (400 trivial dispatches + barriers, the 0.406-0.421 ms window) - `grep` finds neither "probe" nor
+  "fixed-cost" in `tools/port_profile.sh` or the patch, so the only card-state evidence is the runner's
+  before/after probes, and the after-probe fires on the run's own tail (BUSY 49% here against 51% and 63% on
+  the two earlier samples), voiding every sample by the same rule. No further profile repeat is queued: a
+  third sample cannot separate 3.4 from 5.0 when two samples of one binary differ by 2.8 ms.
+
+* Nothing queued from here. Restoring that probe is an edit to `experiments/opendlss_port/linux-port.patch`'s
+  `src/main.cpp`, which this tick may not authorise; the next item has to name that file itself, written where
+  items are written.
 
 * learned: the newest cut is on the card and it prints the derived post label - `block 30 c32` at 1.154 ms
   with no `block 70` anywhere in the stage table, so the 31-block small graph's post block is now labelled
