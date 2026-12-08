@@ -1,0 +1,8 @@
+{
+  "id": "r2026-12-08-8-cg-face",
+  "entry": "minimal-small",
+  "args": ["--source", "image", "--input-image", "fixtures/cg-face-1440p.png", "--size", "2560x1440", "--work-scale", "1.0", "--headless", "--frames", "3", "--shm", "--worker-log", "--save-before", "before.png", "--save-after", "after.png"],
+  "timeout_s": 600,
+  "artifacts": ["before.png", "after.png"],
+  "note": "The benefit half, on the content it is actually for: a rendered human face, not a photograph. The intent of the project is to make a CG face look more real, so a photographed portrait is the wrong test - it already has skin realism, and a denoise there can only take away. fixtures/cg-face-1440p.png is a 2560x1440 crop of a frame from Tears of Steel, a photorealistic CG film (CC BY 3.0, source recorded in fixtures/README.md): skin, stubble and wrinkles filling the frame, no grain to remove by construction. What is being asked is whether the pass ADDS anything - micro-contrast or texture in the skin - rather than whether it removes noise. Save the pair from the same iteration with --save-before and --save-after, --frames 3 so it is a warmed-up frame, --work-scale 1.0 so this is the full-quality path. Judge it on three numbers against the input, not by feel: luma mean (the October reading of a photo pair moved it by -0.40 with contrast x0.944, a tonal shift rather than a deblock), luma std as a contrast ratio, and PIL FIND_EDGES mean as fine-structure energy. If skin's edge energy rises without a matching contrast drop, something is being added; if the pair only darkens and flattens, it is the same near-passthrough the plan already recorded. Do not quote a timing from this run."
+}
