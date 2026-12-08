@@ -62,6 +62,24 @@ Every item should move one of those two questions. An item that moves neither is
   expected at 1920x1080 RGBA (the `190e480a` shape, **not** `7e6e13de`), and the frame median quoted only
   if `idle_waited_s` is 0.0. On no, this item is deleted and the lever is recorded as declined.
 
+  * measured (2026-12-08 tick): on this shipping shape the switch's picture cost is **nil**, so the
+    fidelity side of the trade above does not exist at `--work-scale 0.75`. The two artifacts the shm
+    pair already published compare at **MAD 0.193 / 255** per pixel — the 1920x1080 `190e480a` image
+    bilinearly upscaled to 2560x1440 against the byte-exact `7e6e13de` blob, max difference **0.5
+    levels**, **0.00%** of pixels moved >2 — and that is the kernel the client present actually uses
+    (`minimal/display.py`: `SDL_HINT_RENDER_SCALE_QUALITY linear` with `SDL_RenderSetLogicalSize`, i.e. a
+    plain `SDL_RenderCopy` stretch), so this is the upscale the developer would look at. Read of
+    `r2026-11-11-14-0-pub-shm-on` and `-14-1-pub-shm-off`, both exit 0, argv identical but for
+    `--publish-work`, `--size 2560x1440 --work-scale 0.75`. **The reason is structural, not a property
+    of this fixture**: at work scale 0.75 the network already runs at 1920x1080, so the default
+    2560x1440 output is the port's own bilinear upscale of that composite — it never holds more detail
+    than the work-size image, and the switch only moves *which* bilinear does the stretch. What the
+    switch really costs is the artifact's role: the saved PNG stops being the byte-exact 1440p blob
+    every sample has published, so the byte-for-byte verification route is what is traded, not the
+    visible picture. NOT verified: one frame of one clip, and the upscale compared here is my bilinear
+    against the port's resize shader rather than the client's SDL filter on real hardware — both are
+    bilinear with texel-centre mapping, but the residual could differ in the last level.
+
 * learned: the 720p pass is its dispatches and this run cannot price it against 1080p - the small graph
   reads `total 4.772 ms (sum of per-dispatch spans, 1280x720), 125 dispatches` with `production schedule
   (counter chaining): 125 dispatches, GPU 5.007 ms`, so X sits 0.235 ms above T on the same 125 dispatches
