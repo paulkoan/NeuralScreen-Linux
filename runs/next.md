@@ -45,6 +45,18 @@ came from, judged on real content rather than the fixture.
 
 Every item should move one of those two questions. An item that moves neither is not next work.
 
+**Answered, benefit: the large network carries the effect, and it is the shipping one.** On a rendered
+face from `fixtures/cg-face-1440p.png`, identical arguments, the large network's added fine structure
+lands on the face tiles - x1.38, x1.30, x1.29, x1.28 at x1280-1920, y180-900 - and leaves the background
+at x1.05, with luma +0.21 and contrast x0.9664, i.e. tone-neutral. The small 31-block derivation inverts
+that: gains of x1.80, x1.57, x1.49 in background and sleeve, face at x1.05, luma -1.39 and contrast
+x0.9101. Side by side the small output reads as barely distinguishable from the source and the large one
+as actual skin texture. So **the shipping entry is `minimal`, not `minimal-small`**, whatever the small
+one's dispatch total buys - and it buys nothing that shows: the worker's per-frame cost is the same
+either way (18.4-23.9 ms against 19.9-24.0 at matched frames, with `network+composite` 9.8-11.7 against
+8.4-15.0), because dispatched area is not on the critical path. The small network is a speed hypothesis
+that lost its picture.
+
 ## 1. Next work
 
 * learned: the CG-face A/B answers its own question and the answer is that the **small derivation lost the selective
