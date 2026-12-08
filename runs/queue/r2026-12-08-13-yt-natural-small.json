@@ -1,0 +1,8 @@
+{
+  "id": "r2026-12-08-13-yt-natural-small",
+  "entry": "minimal-small",
+  "args": ["--source", "image", "--input-image", "fixtures/youtube-1440p.png", "--size", "2560x1440", "--work-scale", "1.0", "--headless", "--frames", "3", "--shm", "--worker-log", "--save-before", "yt-before.png", "--save-after", "yt-small-after.png"],
+  "timeout_s": 900,
+  "artifacts": ["yt-before.png", "yt-small-after.png"],
+  "note": "The small-network half of the natural-content A/B, queued beside r2026-12-08-12-yt-natural: identical in every argument and every file, entry minimal-small instead of minimal, so the only variable is the weights (/opt/neuralscreen/model-small, the derived 31-block network, against /opt/neuralscreen/model). Its reference on the CG face is luma mean -1.528, contrast x0.9044, fine-structure energy x1.3278 with the gain concentrated in low-detail border tiles, and on the colour-bar card it stayed near the stream (means 122.4 / 123.2 / 125.1). Both halves write yt-before.png; the before artifacts should be the same file and that is the check that the input is shared. Read on the same instrument as r2026-12-08-12, no timing."
+}

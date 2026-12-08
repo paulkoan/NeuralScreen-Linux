@@ -1,0 +1,1 @@
+uv run python -m minimal --source image --input-image fixtures/youtube-1440p.png --size 2560x1440 --work-scale 1.0 --headless --frames 3 --shm --worker-log --save-before yt-before.png --save-after yt-large-after.png
