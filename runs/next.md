@@ -59,6 +59,60 @@ that lost its picture.
 
 ## 1. Next work
 
+* **Run: does the large network's magenta lift come from the work scale or from the model?** Queue
+  `runs/queue/r2026-12-08-11-ship-large-ws10.json`: entry `minimal`,
+  `r2026-12-08-10-ship-large`'s argv with `--work-scale 1.0 --frames 30 --save-after
+  large-ship-ws10.png`, 900 s. The CG-face run that called the large model tone-neutral ran at work
+  scale 1.0, where the pass resizes nothing; the shipping run at 0.75 lifted R by 26 and B by 47
+  levels over the stream (means **149.8 / 127.4 / 171.7** against the source's **123.6 / 130.1 /
+  124.7**, both read this tick). One variable separates those two shapes, so this run is the
+  discriminator: read the artifact's per-channel means - at this work scale the published blob is
+  **2560x1440**, since the work size equals the frame, and the switch is still on - against the
+  source frame at native 2560x1440 (ffmpeg is on the tick box at /usr/local/bin/ffmpeg; frames
+  57-59 of `fixtures/stream-1440p-2s.mp4`, whose 1920x1080 means are the three above). Near the
+  source means, within a few levels as the small net's **122.4 / 123.2 / 125.1** are, means the
+  lift is the 0.75 resize path and the large net is usable; near 149.8 / 127.4 / 171.7 means the
+  lift is the 71-block network on video content and it is not shippable at these params. Also
+  quote `gpu_before` / `gpu_after` / `idle_waited_s` and the worker's stamp; nothing is measured
+  off a BUSY before-gate.
+
+* learned: the large network's shipping frame answers the frame-time question softly and raises a
+  picture one - it is about **3 ms** dearer in the worker, and its output on the video fixture is a
+  strong magenta/brightness lift where the small network stays near the stream (2026-12-08 tick,
+  read of `r2026-12-08-10-ship-large`, exit **0** after 20.0 s, entry `minimal`, 300 frames,
+  `--source video --input-video fixtures/stream-1440p-2s.mp4 --size 2560x1440 --work-scale 0.75
+  --headless --shm --worker-log --publish-work --save-after large-ship-after.png`, worker stamped
+  patch `747d6b5a6d98` at port `9d08f41` **in sync**, model line `/opt/neuralscreen/model`, policy
+  `c16aec89f048`, repo `04a9c16` (+82 uncommitted); its pair is `r2026-12-08-8-pub-shm-1440p`,
+  identical argv and an identical `params:` line, only the weights and the blend scale differ -
+  0.7397 at `block70.layer0` against 0.7671 at `block30.layer0`). Frame: median **42.9 ms / 23.3
+  fps steady** (headline 16.29, mean 60.4 ms whose whole gap is frame 0's 4536.3 ms recv) against
+  the small net's 36.6 on the identical shape, but the gap is **not** the pass: the worker's own
+  `input stream closed` mean is **25.39** against **22.02** - 3.4 ms, near the profile's 2.85 ms
+  dispatch gap and nowhere near the item's 23-vs-26 branch - its `network+composite` 9.4-16.6
+  against 8.2-15.0 overlaps, and the client's own medians also sat higher (capture 9.2 / send 3.7 /
+  recv 25.9 against 7.7 / 3.7 / 22.7). So the 6 ms frame delta is inside the 5.8 ms scatter and no
+  half of it is attributable; the frame-time answer that survives is the worker's 3.4 ms. Gate passes
+  (`gpu_before` WARN 12% of the 25% bar, `gpu_after` WARN 11%, `idle_waited_s` 0.0) and the
+  artifact is the work shape: `large-ship-after.png` is **1920x1080 RGBA** (colortype 6, 2,460,425
+  bytes, sha256 `5619623a`), so the publish switch took and a different model rightly publishes
+  different pixels. **The picture is the finding**: decoded here with the PIL-free reader and set
+  against frames 57-58 of the fixture resampled by ffmpeg to 1920x1080 (source per-channel means
+  **123.6 / 130.1 / 124.7**, the two candidate frames agreeing to 0.1 of a level), the large
+  output's means are **149.8 / 127.4 / 171.7** - R **+26**, B **+47** over the stream, luma up 16
+  levels - while the small output's are **122.4 / 123.2 / 125.1**. Whole-frame MAD against that
+  source frame is 29.4 / 15.0 / 48.1 for the large net against 17.4 / 13.5 / 10.6 for the small,
+  and the two artifacts are the same frame (luma correlation **0.9938**), so the difference is the
+  network and not the content. Recurrence is excluded inside the run's own log: frame 0 carries
+  reset and its diagnostic already reads `residual mean 0.1679 -0.0240 0.1834` (rgb, head/4, R and
+  B positive) where the small run's reads `-0.0047 -0.0306 -0.0016`, so the lift is the network's
+  output on this content from the first frame, not a drift built up through the loop. NOT verified:
+  the ffmpeg resample is not the port's own bilinear dispatch and the fixture's frame index is only
+  resolved to ±1 (the artifacts correlate 0.9850 with those source frames against 0.9938 with each
+  other), so the MADs are approximate - the channel *means* are not, being whole-frame averages;
+  and one clip cannot say whether the lift belongs to this content or to the 71-block network at
+  0.75 work scale, which is the item above.
+
 * learned: the CG-face A/B answers its own question and the answer is that the **small derivation lost the selective
   part** - the large model concentrates its edge gain on the face while the 31-block one spends its gain on the frame's
   low-detail edges and darkens the picture (2026-12-08 tick, read of `r2026-12-08-9-cg-face-large` against
