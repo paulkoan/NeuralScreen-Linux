@@ -1,0 +1,36 @@
+{
+  "exit_code": 0,
+  "seconds": 9.424,
+  "argv": [
+    "uv",
+    "run",
+    "python",
+    "-m",
+    "minimal",
+    "--source",
+    "video",
+    "--input-video",
+    "fixtures/stream-1440p-2s.mp4",
+    "--size",
+    "1280x720",
+    "--work-scale",
+    "1.0",
+    "--headless",
+    "--frames",
+    "300",
+    "--shm",
+    "--worker-log"
+  ],
+  "artifacts": [],
+  "runner": "d835a61211a2",
+  "entry_env": [
+    "NS_WORKER_CMD"
+  ],
+  "policy": {
+    "path": "/opt/neuralscreen/policy.toml",
+    "sha256": "c16aec89f0489f383f9639a9f50e1db4d1afd97f36aecf8eb1095cfbb1ca20cf"
+  },
+  "gpu_before": "WARN [util 15% of the 25% bar] (resident but not contending: chromium (pid 25181, 215.0 MiB); resident but not contending: Telegram (pid 24673, 90.0 MiB); resident but not contending: signal-desktop (pid 32449, 44.0 MiB); resident but not contending: msedge (pid 84773, 278.0 MiB); resident but not contending: shelly-ui (pid 2130289, 40.0 MiB); resident but not contending: immurok-gui (pid 24525, 24.0 MiB))",
+  "gpu_after": "BUSY [util 37% of the 25% bar] (utilization 37%; chromium (pid 25181, 215.0 MiB); Telegram (pid 24673, 90.0 MiB); signal-desktop (pid 32449, 44.0 MiB); msedge (pid 84773, 278.0 MiB); shelly-ui (pid 2130289, 40.0 MiB); immurok-gui (pid 24525, 24.0 MiB))",
+  "idle_waited_s": 30.0
+}

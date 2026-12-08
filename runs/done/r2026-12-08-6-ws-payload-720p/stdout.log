@@ -1,0 +1,12 @@
+source video  capture 1280x720  ->  work 1280x720 (work scale 1.00, NGX ceiling 2560x1440)
+params: auto_mask=0 intensity=1.0 local_structure=1.0 local_tone=1.0 preset=0 profile=1 skin_structure=-1.0 style=1 ui_correction=0
+worker: /opt/neuralscreen/port/build/dlss5vk serve --model /opt/neuralscreen/model-small
+version: repo 4cd1e7e (+81 uncommitted) · worker built from patch 747d6b5a6d98 at port 9d08f41 · in sync
+[main] shared memory agreed: 7.4 MB, the frame does not go through the pipe
+frame 0 is the worker's warm-up: the window stays black until its first answer lands
+frames: 300 done, 0 skipped, 8.695s (34.5 fps headline, 73.87 fps steady), worker exit 0
+timing: capture 6.9ms  send 1.1ms  recv 20.3ms  display 0.0ms   (mean 28.3ms/frame, 35.3 fps; median 13.5ms/frame, 73.9 fps steady)
+source: replayed fixtures/stream-1440p-2s.mp4 — 301 frames decoded, 6 loops
+send spread: min 0.6  median 1.1  max 3.7 ms at frame 87 of 300   (a one-off at frame 87 — not the warm-up, so worth looking at)
+recv spread: min 5.1  median 6.3  max 4060.4 ms at frame 0 of 300   (one-off at frame 0 — sent before the worker's first reply lands, so the warm-up, not a per-frame cost)
+capture spread: min 4.7  median 6.0  max 52.7 ms at frame 263 of 300   (a one-off at frame 263 — not the warm-up, so worth looking at)
