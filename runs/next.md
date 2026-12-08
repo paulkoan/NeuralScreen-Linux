@@ -31,6 +31,20 @@ were unversioned until 2026-11-08, when the watchdog was rewritten and the only 
 turned out to be on one box. `hermes/install.sh --check` reports drift; run it after editing
 anything there.
 
+## The question
+
+Can DLSS5 NR, or something it teaches us, run on the box's existing RTX 4080 fast enough to be worth it
+for cloud gaming - **near 60 fps at 1440p output, with a visible improvement over the raw stream?**
+
+Either answer is a result, and "no, this card cannot get there" is a finding rather than a failure. The
+performance half is concrete: near 60 means the **median** frame lands at 20 ms or under - 50 fps or
+better against a 16.7 ms budget - and it is read at 1440p output, because that is the thing being
+presented. The benefit half is not a benchmark: fidelity is closed in the sense that the port reproduces
+the reference's output byte for byte, so what remains is whether that output visibly beats the stream it
+came from, judged on real content rather than the fixture.
+
+Every item should move one of those two questions. An item that moves neither is not next work.
+
 ## 1. Next work
 
 * **One 720p shipping-shape probe, to price the payload rather than the network.** The work-scale ladder
