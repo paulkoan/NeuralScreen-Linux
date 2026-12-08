@@ -47,20 +47,39 @@ Every item should move one of those two questions. An item that moves neither is
 
 ## 1. Next work
 
-* [ ] `runs/queue/r2026-12-08-7-profile-small-720p.json` - entry `port-profile-small`, args `1280 720`,
-  600 s; this item edits no source file - it adds that one queue file and nothing else. It reads the
-  small model's own pass cost at the 720p work size, to sit beside the **6.83 ms mean** the client path
-  paid for the same work in `r2026-12-08-6-ws-payload-720p`. The gap it is aimed at is on the record and
-  unread: `port-profile-small` at 1920x1080 reads **3.438 / X 3.538** (`r2026-11-11-3-profile-small-1080p`)
-  while the client path's split reads **8-9 ms** of `network` at that same 1920x1080 work size
-  (`r2026-11-11-5-ship-split`), and a 720p barrier total says whether that ~2.5x is per-dispatch or
-  per-pixel - which is the only lever left on the ~20 ms the shipping 1440p frame spends inside the
-  worker. Read: the `total ... (sum of per-dispatch spans, 1280x720), N dispatches` line and
-  `production schedule (counter chaining): N dispatches, GPU X ms`, **125 dispatches** expected; gate as
-  usual, where a BUSY `gpu_after` on a 4-5 s run is the run's own tail and a non-zero `idle_waited_s`
-  voids the cross-run 3.438 comparison and leaves only T against X inside the run. **Sub-3 ms** means the
-  pass is not the client's 6.8 ms and the handoff is; **near 6.8 ms** means the client is faithful and the
-  worker is simply the cost.
+* [ ] **DECISION for the developer.** `--publish-work` is implemented on both transports and it is the
+  largest remaining term on the shipping frame: at 2560x1440 output the worker's frame-sized copies read
+  proxy 2.9-6.7 ms, readback 3.3-5.6 and reply 1.7-3.0 (`r2026-11-11-1-ship-frame`), and the switch makes
+  the readback and the reply work-size - measured at 1080p output as readback 3.1-4.1 -> 2.5-2.8 and
+  reply 1.6-2.0 -> 0.7-1.3 (`r2026-11-11-10-1` against `-10-2`) - i.e. ~2-3 ms off a ~23 ms frame at the
+  shipping shape. The cost is fidelity of the published image: the switch ships the 1920x1080 composite and
+  the client's present upscales it, so the artifact stops being the byte-exact 2560x1440 blob (`7e6e13de`)
+  every shipping sample has published. That is the plan's second question traded for the first, so it is
+  not the tick's to take. **Answer yes or no in this file.** On yes, the next tick queues
+  `runs/queue/r2026-12-08-8-pub-shm-1440p.json` - entry `minimal-small`, `r2026-12-08-3-ship-derived`'s
+  argv character for character plus `--publish-work`, 900 s, `--save-after small-pub-work-1440p.png`, read
+  as: the worker's own `readback` and `reply` terms against the 3.3-5.6 / 1.7-3.0 above, the artifact
+  expected at 1920x1080 RGBA (the `190e480a` shape, **not** `7e6e13de`), and the frame median quoted only
+  if `idle_waited_s` is 0.0. On no, this item is deleted and the lever is recorded as declined.
+
+* learned: the 720p pass is its dispatches and this run cannot price it against 1080p - the small graph
+  reads `total 4.772 ms (sum of per-dispatch spans, 1280x720), 125 dispatches` with `production schedule
+  (counter chaining): 125 dispatches, GPU 5.007 ms`, so X sits 0.235 ms above T on the same 125 dispatches
+  and the barrier route is not the ~2.5x; ~38 us a dispatch against the fixed-cost probe's **0.412 ms**
+  (1.03 us each) leaves ~4.6 ms of kernel execution, i.e. at this size the pass is dispatch execution and
+  not launch overhead. Set beside the client's **6.83 ms mean** for the same work
+  (`r2026-12-08-6-ws-payload-720p`) the pass accounts for 5.0 of it and ~1.8 ms is the worker's own
+  composite/readback, so the client path is faithful to within that copy work - and the shipping 1440p
+  frame's remaining lever is those frame-sized copies, not the network. **The cross-run 3.438 / 3.538
+  comparison is void by the item's own rule**: `idle_waited_s` is **15.0** (`gpu_before` WARN at 23% of the
+  25% bar only after waiting 15 s) and `gpu_after` BUSY 61%, so the 4.772 is quoted against nothing older -
+  and it sits *above* the 1080p total, which no pixel scaling can produce, so the difference is card state
+  and not the pass. The build is right: the stage table prints the derived 31 blocks with `post` at 30 and
+  the `400 trivial dispatches + barriers` line at 0.412 ms is inside the usual 0.406-0.421 window (2026-12-08
+  tick, read of `r2026-12-08-7-profile-small-720p`, exit **0** after 4.1 s, entry `port-profile-small`,
+  `bash tools/port_profile.sh 1280 720`, model `/opt/neuralscreen/model-small`, policy `c16aec89f048`). NOT
+  verified: no device here, so nothing was re-timed, and the 1.8 ms residue is X subtracted from a mean
+  rather than a measured stage.
 
 * learned: quartering the frame moves the frame by **9.5 ms** and the residue is not handoff - 720p output
   reads median **13.5 ms / 73.9 fps steady** (headline 34.5, mean 28.3 ms, whose whole gap from the median is
