@@ -45,16 +45,27 @@ anything there.
   each on a card that was still working, which is the contended shape and not a cost the baseline showed. The
   label answer is unchanged and this run agrees with it: `post` at 30 printed as `block 30 c32`, no `block 70`
   in the table, and the per-stage table is the derived 31-block shape (blocks 0-29, `vit` 11-18, projection
-  rows at their derived indices). **What a single run needs and this cut does not print**: the fixed-cost
-  probe (400 trivial dispatches + barriers, the 0.406-0.421 ms window) - `grep` finds neither "probe" nor
-  "fixed-cost" in `tools/port_profile.sh` or the patch, so the only card-state evidence is the runner's
-  before/after probes, and the after-probe fires on the run's own tail (BUSY 49% here against 51% and 63% on
-  the two earlier samples), voiding every sample by the same rule. No further profile repeat is queued: a
+  rows at their derived indices). The card evidence is in that same run and this tick read it: its stdout's
+  first timed line, right after `maxComputeSharedMemorySize` and before the schedule, is `400 trivial
+  dispatches + barriers: 0.383 ms (0.96 us each)` - the fixed-cost probe - and 0.383 sits 0.023 ms *below*
+  the usual 0.406-0.421 window, i.e. faster than baseline rather than contended (inference from the probe,
+  not a separate measurement). What reads BUSY is the runner's after-probe (49% here against 51% and 63% on
+  the two earlier samples), and it fires on the run's own tail. No further profile repeat is queued: a
   third sample cannot separate 3.4 from 5.0 when two samples of one binary differ by 2.8 ms.
 
-* Nothing queued from here. Restoring that probe is an edit to `experiments/opendlss_port/linux-port.patch`'s
-  `src/main.cpp`, which this tick may not authorise; the next item has to name that file itself, written where
-  items are written.
+* learned: the fixed-cost probe was never missing - it prints in every `port-profile` run, and
+  `r2026-12-08-2-profile-small-1080p` reads **0.383 ms** (0.96 us per trivial dispatch), so there is nothing
+  to restore and that item is retired (2026-12-08 tick, read of that run's `stdout.log` on the results
+  branch). Why the previous tick called it absent: the printed wording is `400 trivial dispatches +
+  barriers`, which carries neither "probe" nor "fixed-cost", so grepping `tools/port_profile.sh` and the
+  patch for those two words returns nothing while the line sits in the run's own log. It is not in the
+  patch because it is in the port tree's base commit: `src/main.cpp`'s `runProfile` runs the 400-dispatch
+  block at the top of the timed section, above the patch's first `runProfile` hunk (old line 677), so it
+  comes from `9d08f41` and every build from the patch carries it - odl-src's working `src/main.cpp` has it
+  at lines 662-680, and it was never removed by any of the chainMask or schedule cuts. Consequence for
+  reading the plan: this is the same line older items called "the fixed-cost probe reads 0.411 ms for 400
+  trivial dispatches + barriers", so every past sample's card check is on this wording and no run needs a
+  fresh probe.
 
 * learned: the newest cut is on the card and it prints the derived post label - `block 30 c32` at 1.154 ms
   with no `block 70` anywhere in the stage table, so the 31-block small graph's post block is now labelled
