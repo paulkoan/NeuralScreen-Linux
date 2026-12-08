@@ -1,0 +1,32 @@
+warning: The `native-tls` setting is deprecated and will be removed in a future release. Use `system-certs` instead.
+[worker] serve: 1280x720, model /opt/neuralscreen/model-small, shaders /opt/neuralscreen/port/build/shaders, seed 0
+[worker] serve: work scale: the client's frame is 2560x1440 and the network runs at 1280x720, so the colour is resized down on the way in and the published image back up (one bilinear dispatch each way)
+[worker] serve: built from port 9d08f41 (19 modified) patch 747d6b5a6d98548925d315e86f7ba41ce321e128
+[worker] serve: frame channel open (18.4 MB, NeuralScreen_974201_51f2020e)
+[worker] serve: pixel channel open (2560x1440, 14.7 MB, NeuralScreenOut_974201_d225b6)
+[worker] serve: mid-frame channel open (14.7 MB, NeuralScreenOut_974201_d225b6m)
+[main] shared memory: frames in and pixels out through /dev/shm (frame 18.4MB, pixels 14.7MB)
+[worker] serve: the caller declared no motion field: the reprojection is the identity
+[worker] serve: and the five-tap history filter is the centre tap, which is the pixel
+[worker] serve: itself - so no published byte can move for it
+[worker] serve: device NVIDIA GeForce RTX 4080 SUPER
+[worker] serve: blend scale 0.7671 (block30.layer0.blend_scale)
+[worker] serve: graph fused (DLSS5VK_UNFUSED not set)
+[worker] serve: warming up (the PTX modules are JIT-compiled on first use)
+[worker] serve: warm-up 3259 ms
+[worker] serve: frame 0 carries reset: no history for this frame, and this frame primes the next
+[worker] serve: head -14.5781..0.5703 mean -1.55466; residual mean -0.0072 -0.0313 -0.0063 (rgb, head/4), logit mean -6.0395; non-finite 0 of 3686400; first 8 0.0152 -0.0058 -0.1831 -4.2344 0.0078 -0.0031 -0.1340 -4.3281
+[worker] serve frame 0: 64.2 ms (proxy 4.9 [copy 3.2, submit 1.7], network+composite 39.5, readback 19.8, reply 0.0)
+[worker] serve frame 1: 15.5 ms (proxy 4.7 [copy 2.6, submit 2.1], network+composite 10.8, readback 0.0, reply 0.0)
+[worker] serve frame 2: 15.9 ms (proxy 4.5 [copy 2.7, submit 1.8], network+composite 11.5, readback 0.0, reply 0.0)
+[worker] serve frame 29: 9.7 ms (proxy 2.9 [copy 1.9, submit 1.0], network+composite 6.8, readback 0.0, reply 0.0)
+[worker] serve frame 59: 11.5 ms (proxy 4.4 [copy 3.0, submit 1.4], network+composite 7.1, readback 0.0, reply 0.0)
+[worker] serve frame 89: 12.3 ms (proxy 5.2 [copy 3.1, submit 2.2], network+composite 7.1, readback 0.0, reply 0.0)
+[worker] serve frame 119: 11.1 ms (proxy 5.1 [copy 2.8, submit 2.3], network+composite 6.0, readback 0.0, reply 0.0)
+[worker] serve frame 149: 12.6 ms (proxy 5.7 [copy 3.3, submit 2.5], network+composite 6.9, readback 0.0, reply 0.0)
+[worker] serve frame 179: 9.5 ms (proxy 3.3 [copy 2.2, submit 1.1], network+composite 6.1, readback 0.0, reply 0.0)
+[worker] serve frame 209: 11.1 ms (proxy 4.6 [copy 3.2, submit 1.4], network+composite 6.6, readback 0.0, reply 0.0)
+[worker] serve frame 239: 13.4 ms (proxy 5.1 [copy 2.6, submit 2.5], network+composite 8.3, readback 0.0, reply 0.0)
+[worker] serve frame 269: 11.7 ms (proxy 5.1 [copy 3.0, submit 2.1], network+composite 6.6, readback 0.0, reply 0.0)
+[worker] serve frame 299: 10.9 ms (proxy 4.6 [copy 3.4, submit 1.2], network+composite 6.3, readback 0.0, reply 0.0)
+[worker] serve: input stream closed after 300 frame(s), 11.83 ms mean\n
