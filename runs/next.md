@@ -33,6 +33,25 @@ anything there.
 
 ## 1. Next work
 
+* **RUN - the shipping client path on the derived-schedule build**: queue `minimal-small` as
+  `r2026-12-08-3-ship-derived`, 300 frames, `--source video --input-video
+  fixtures/stream-1440p-2s.mp4 --size 2560x1440 --work-scale 0.75 --headless --shm --worker-log`,
+  900 s, artifact `small-ship-derived-after.png` (`r2026-11-11-4-ship-frame-c`'s argv with only
+  `--save-after` changed). No `minimal-small` run has happened since the derived 31-block loader
+  landed: the newest cut on the card is port commit `747d6b5` (patch file `5e18ba857919`) and every
+  shipping-frame sample on the record is from patch `e2c9ae674997` or earlier, so the client path
+  that ships has never served the derived schedule. Read, in this order: (1) the artifact must be
+  **2560x1440 RGBA** (colortype 6), **3,494,079 bytes, sha256 `7e6e13de`** - the blob all seven
+  earlier shipping samples published; a different hash means the derived schedule moved pixels and
+  that is the finding, ahead of any timing. (2) The worker's stamp must read patch `747d6b5a6d98` at
+  port `9d08f41` **in sync**, model line `/opt/neuralscreen/model-small`; OUT OF SYNC voids the run
+  and the answer is a rebuild, not a reading. (3) The median and steady rate go beside 26.9 / 27.0 /
+  32.7 ms as a fourth member of that set and are quoted as no delta - the frame's scatter is 5.8 ms
+  and this week's two profile samples of one binary differ by 36% - with the worker's `input stream
+  closed` mean and the capture / send / display spread medians recorded next to it. (4) Quote
+  `gpu_before` / `gpu_after` / `idle_waited_s` and compare nothing whose before-gate is BUSY or
+  whose `idle_waited_s` is non-zero.
+
 * learned: the repeat landed at **8.276 ms** with the production schedule at **4.983 ms** - outside both of
   the item's branches - and the card, not the binary, is what moved: one cut now has two samples reading
   125 dispatches at 10.372 / 7.794 (`r2026-12-08-1`) and 8.276 / 4.983 (`r2026-12-08-2`), a 36% spread on X,
