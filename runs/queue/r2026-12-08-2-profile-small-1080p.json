@@ -1,0 +1,8 @@
+{
+  "id": "r2026-12-08-2-profile-small-1080p",
+  "entry": "port-profile-small",
+  "args": ["1920", "1080"],
+  "timeout_s": 600,
+  "artifacts": [],
+  "note": "Repeat of r2026-12-08-1 on the same binary (patch 747d6b5a6d98 at port 9d08f41, in sync). That run proved the label - 'block 30 c32' at 1.154 ms, no 'block 70' - but voided its timings with gpu_after BUSY at 63% of the 25% bar after a 5 s run whose gpu_before was WARN at 5%, and its total 10.372 ms / X 7.794 ms sit ~3x the 3.438 / 3.538 sample of r2026-11-11-3-profile-small-1080p with the rows scaling and the probe unmoved, the same shape r2026-12-04d wore at 10.165 / 6.846. Read, in this order: (1) the 'total ... (sum of per-dispatch spans, 1920x1080), N dispatches' and 'production schedule (counter chaining): N dispatches, GPU X ms' lines, 125 dispatches expected; (2) quote them against 3.438 / X 3.538 and 3.446 only if gpu_before is not UNKNOWN, idle_waited_s is 0.0 and gpu_after is not BUSY - if gpu_after is BUSY again at ~63% while gpu_before is WARN, record the after-probe as the run's own tail and compare T against X inside the run; (3) if the repeat lands at 3.4-3.6 the earlier point was a slow card, if it lands near 10.4 again the number is stable and the baseline belongs to the older binary. The stage table must still carry 'block 30 c32' and no 'block 70'."
+}

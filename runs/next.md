@@ -33,15 +33,34 @@ anything there.
 
 ## 1. Next work
 
-* Next: rebuild the port from main's patch and re-read the small graph on it. Queue
-  `runs/queue/r2026-12-08-0-build.json` (`port-build`, args `[]`, 900 s - the stamp must read patch
-  `5e18ba857919` at port `9d08f41` in sync, 17 shader modules / 78 PTX kernels) and behind it
-  `runs/queue/r2026-12-08-1-profile-small-1080p.json` (`port-profile-small`, args `1920 1080`, 600 s).
-  The profile must print `block 30 c32` in its stage table and no `block 70`; its `total` and `X` lines
-  are compared against 3.438 / 3.538 (`r2026-11-11-3-profile-small-1080p`) only if `gpu_before` is not
-  UNKNOWN, `idle_waited_s` is 0.0 and `gpu_after` is not BUSY. Files this tick writes: `runs/next.md`
-  and those two queue JSONs - no source is edited, because main's patch already derives the post label
-  and what is missing is a build of it.
+* Next: one repeat of the small-graph profile on the newest cut, because its timings were voided by
+  `gpu_after` BUSY while its labels were not. Queue `runs/queue/r2026-12-08-2-profile-small-1080p.json`
+  (`port-profile-small`, args `1920 1080`, 600 s) - `r2026-12-08-1`'s request character for character.
+  Read the `total ... , 125 dispatches` and `production schedule (counter chaining): 125 dispatches,
+  GPU X ms` lines; if `idle_waited_s` is 0.0 and `gpu_before` is not UNKNOWN, compare them against
+  3.438 / 3.538 only if `gpu_after` is not BUSY - and if it is BUSY again at ~63% after a 5 s run whose
+  `gpu_before` read WARN 5%, record the after-probe as the run's own tail and compare T against X inside
+  the run instead. If the repeat lands at 3.4-3.6 the earlier point was a slow card; if it lands near
+  10.4 again, the number is stable and the 3.438 / 3.538 baseline belongs to the older binary. Files this
+  tick writes: `runs/next.md` and that one queue JSON - no source is edited.
+
+* learned: the newest cut is on the card and it prints the derived post label - `block 30 c32` at 1.154 ms
+  with no `block 70` anywhere in the stage table, so the 31-block small graph's post block is now labelled
+  from its own index and the label question `r2026-12-04d` left open is closed (2026-12-08 tick, read of
+  `r2026-12-08-0-build` and `r2026-12-08-1-profile-small-1080p`, both exit **0** after 11.6 s / 5.1 s,
+  entries `port-build` / `port-profile-small`, build stamped patch `747d6b5a6d98` at port `9d08f41` **in
+  sync** - that commit is the amended odl-src one whose patch file hashes to `5e18ba857919` - 17 shader
+  modules / 78 PTX kernels, policy `c16aec89f048`). The profile reads 125 dispatches, `total 10.372 ms
+  (sum of per-dispatch spans, 1920x1080)` and `production schedule (counter chaining): 125 dispatches,
+  GPU 7.794 ms`, all **quoted nowhere**: `gpu_after` is **BUSY [util 63% of the 25% bar]** where the item
+  requires not BUSY, `gpu_before` WARN (5%), `idle_waited_s` 0.0, and the table is ~3x the 3.438 / 3.538
+  sample (`block32_ptx 34560w f74` 1.184 against 0.352, `ffn_ptx 8640x256 e8 r4` 0.473 against ~0.15) -
+  the same shape `r2026-12-04d` wore at 10.165 / 6.846 with BUSY 51%, so two builds and two runs agree to
+  ~2% at a scale that is not baseline, which is why one repeat is queued above rather than a fourth
+  interpretation. The stage table is otherwise the derived small graph shape for shape: blocks 0-29, `vit`
+  at 11-18, `transition-38-39`-style projection rows at their derived indices, post at 30. NOT verified:
+  no device here; whether the after-BUSY is the 5 s run's own tail or a persistently contended card is
+  what the repeat has to separate.
 
 * learned: the derived small graph did reach the card, but the binary that ran it is an earlier cut of the
   same commit - the post block still prints `block 70 c32` where main's patch prints `block 30 c32`, and
