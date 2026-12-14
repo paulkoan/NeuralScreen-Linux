@@ -257,6 +257,11 @@ def build_parser() -> argparse.ArgumentParser:
                         "so a wrong warp can only be seen by watching the screen")
     p.add_argument("--list-monitors", action="store_true",
                    help="print the screens and exit")
+    p.add_argument("--probe-formats", action="store_true",
+                   help="ask the portal whether this session will hand over GPU buffers "
+                        "(`video/x-raw(memory:DMABuf)`) instead of RGBA bytes, print the answer and "
+                        "exit. Opens a screencast, so the compositor asks which screen; it captures "
+                        "nothing and runs no worker")
     return p
 
 
@@ -280,6 +285,12 @@ def wants_pixels(args) -> bool:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+
+    # Before anything else: this question decides whether the worker's per-frame copy can be removed at
+    # all, and it needs no worker to answer.
+    if args.probe_formats:
+        from minimal.capture_wayland import probe_formats
+        return probe_formats(log=print)
 
     # The reader thread decodes each reply and copies the pixels out of the shared section, and
     # it cannot do any of that until it holds the GIL. CPython switches threads every 5ms by

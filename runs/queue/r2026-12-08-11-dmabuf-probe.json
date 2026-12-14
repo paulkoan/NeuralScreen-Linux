@@ -1,0 +1,9 @@
+{
+  "id": "r2026-12-08-11-dmabuf-probe",
+  "entry": "minimal",
+  "args": ["--probe-formats"],
+  "timeout_s": 300,
+  "manual": true,
+  "artifacts": [],
+  "note": "The cheap first step toward removing the worker's per-frame copy: does this session hand over GPU buffers, or only RGBA bytes? The frame the app renders is on the GPU and KWin holds it as a buffer, but our capture chain is built to convert it with videoconvert and write it through a pipe or memfd, which is why the worker copies its input at all. If PipeWire will negotiate video/x-raw(memory:DMABuf), the port can import that buffer as Vulkan external memory - VK_EXT_external_memory_dma_buf is exposed by this driver with nvidia_drm.modeset=1 - and the proxy copy plus the readback disappear, which is the ~8-12 ms that stands between the frame and 16.7 ms at 1440p. This is marked manual because opening a screencast makes the compositor ask which screen to share, and nobody is at the box by default; the probe captures nothing and runs no worker, but it cannot answer the live question without that click. What it prints, in order: the static question (does pipewiresrc constrain memory type at all - usually it does not, which is not a no), the unfiltered negotiation, then a forced video/x-raw(memory:DMABuf) attempt. The verdict line is the answer. If forcing fails, the copy exists for a reason and removing it means changing the capture chain, not the worker. Note the earlier finding in docs/M0-FINDINGS.md - 'the frame still cannot stay on the GPU' - was about the Wine D3D12 host, whose vkd3d-proton has no external-fd path at all; it does not apply to this native port, and this probe is what decides it for the port."
+}
