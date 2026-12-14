@@ -1867,6 +1867,53 @@ section asks only what is still being asked.
 
 ## Learned
 
+* learned: a third independent Linux Vulkan implementation of the same two networks publishes the
+  numbers this repo has been short of, and one of its levers is not in the ranked list (2026-12-14
+  survey; no device, nothing built or timed this tick). `labj1987/neural-forge` (AGPL-3.0, Rust,
+  active 12-14) runs `nvngx_dlssnr`'s weights out of the user's own DLL from a Vulkan layer, needs
+  RTX 40+ and `VK_NV_cuda_kernel_launch` + `VK_KHR_cooperative_matrix` + `VK_EXT_shader_float8`, and is
+  derived from `bmitch87/DLSS5VKLayer` (AGPL-3.0). **Licence: read it, do not copy it** - AGPL code
+  cannot enter this repo without relicensing.
+  **Times on an RTX 5070 under Proton, placement matched to ours** (model on the finished 2560x1440
+  frame, i.e. what this port does): full network **15.8 ms** (shown 120-122 fps against 183 off), small
+  **9.2 ms**, so **1.72x** - a third corroboration of lever 3 beside AMD's 1.71x/1.75x. Before the
+  upscaler at 1440p (input 1486x836) the same full net reads **6.05-6.8 ms** and small **3.4-3.9 ms**,
+  which is the number this repo's 3.438/3.538 pair already sat at.
+  **Independent Vulkan implementations of the large network at a true 1440p frame now span 9.70
+  (RDNA4, 9070 XT, GLSL) - 11.8-12.4 (ours, 4080 SUPER) - 15.8 ms (5070)**, with NGX's 7.1 the only
+  sub-10 on NVIDIA silicon. Ours is second of three, so the ~5 ms against NGX is an implementation gap
+  owed to no single peer's kernel layout; the RDNA4 9.70 remains the one to read for it.
+  **Lever 1 gets a scaling law, and it is not linear:** their 1486x836 input is **0.34x the pixels** of a
+  true 1440p frame and costs **0.38-0.43x** its time (6.05-6.8 against 15.8); their 4K pre-upscaler
+  input, 2228x1253, is 0.76x the pixels and costs 0.83x (13.1). Fit `~0.93 x area + 0.07`: about 7% of
+  a frame is fixed and the rest is area-bound. At 1080p (0.56x the pixels) that predicts **~0.59x** -
+  full net ~9.4 ms, small ~5.4 ms against their 15.8 / 9.2 at 1440p. So internal-1080p is a **~1.7x**
+  lever, not a 2x one, and it has the same shape as this repo's own window read (26.4 -> 19.5 ms, 0.74,
+  which includes the fixed capture chain). **A caveat that bounds the combination:** their reduced
+  *model resolution* presets cost 8.3 / 5.4 / 3.8 ms at 1440p (0.78x / 0.5x / 0.35x) but, before the
+  upscaler, below Full they kept **x1.01 added detail against Full's x1.28-1.32**. So shrinking the
+  model's own resolution and shrinking the present's are not additive at full quality: the small
+  network at 1080p still has to be the quality question, not the resolution.
+  **`maohgad-web/Neural-coprocessor` (MIT, 255 stars, 0.6.0, 12-09) is the one licence-clear find.**
+  It runs the network as a terminal stage on a *second* GPU and reports 86% of upscaling's gain
+  recovered against 39% on the render card - hardware, no lever here - but two of its techniques touch
+  this port's stream path: a per-frame check that the motion vectors it was handed belong to the frame
+  it was handed (a frame whose vectors are not its own goes in as a still, under 0.3 ms at 1440p, off by
+  default), and a reduced-size residual first pass (its `NRS`). The vector check is the only piece that
+  maps onto a live stream where the guides are synthesised rather than supplied; MIT, so it may be
+  lifted.
+  **Moved, no lever:** `Uzbekunknown/dlss-nr-on-intel` v0.0.8.1 (12-11) is its first Linux release
+  (Arc/Mesa, Apache-2.0) and fixes exposure read as 1 in DX12 games (green speckle in darks);
+  `TheAutomatic/dlss-5-amd-project` v2.3.1-alpha6 (12-12) is launcher/updater plumbing plus a bundled
+  OtterRR 1.0.3. `iceM0nger/DLSS5VKLayer-Enhanced` (AGPL, 0 stars) and `pantsoftime/dlss5-linux`
+  (NOASSERTION, frozen 09-26) are wrappers around bmitch87's layer, not implementations. Spatial
+  upscalers: NIS is still an HLSL/GLSL SDK that gamescope ships and nobody has dispatched as a Vulkan
+  compute pass here; nothing new.
+  **Model version: nothing newer than 310.9.16** (NVIDIA/DLSS tags newest `v310.9.16`, RankFTW's DLSS
+  NR release 11-16, TechPowerUp). The extraction stands.
+  **Recorded: this entry only, no queue entry** - nothing here implies a run the repo would not already
+  do, and the profile runs it bears on (`r2026-12-04d`, `r2026-12-08-7`) are read. NOT verified: no
+  device this tick, so all of the above is published numbers read off other people's cards.
 * learned: the port's pass is **area-bound**, and the profile's third size settles what nothing else
   could - the target is the kernels, not the dispatch structure (2026-11-08 tick, read of
   `r2026-11-08-profile-720p`, exit 0, entry `port-profile 1280 720`, card WARN before and after,
