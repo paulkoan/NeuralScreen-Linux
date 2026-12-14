@@ -1,0 +1,8 @@
+{
+  "id": "r2026-12-14-a-yt-ship-pair",
+  "entry": "minimal",
+  "args": ["--source", "image", "--input-image", "fixtures/youtube-1440p.png", "--size", "2560x1440", "--work-scale", "0.75", "--headless", "--frames", "3", "--shm", "--worker-log", "--save-before", "yt75-before.png", "--save-after", "yt75-after.png"],
+  "timeout_s": 600,
+  "artifacts": ["yt75-before.png", "yt75-after.png"],
+  "note": "The shipping-shape before/after pair, for a human eye and not a benchmark. Every picture reading in the record was taken at work scale 1.0: r2026-12-08-12-yt-natural and -13-yt-natural-small (the two networks on this still), r2026-12-08-7-nr-side-by-side (small network, before/after), and the CG-face pair. The shipping path runs the large network at 0.75, i.e. the network sees 1920x1080 and the frame is presented at 2560x1440, so the pair that actually ships has never been published as a pair. The note the plan retired on says the absence of a cast does not depend on the resize, but the large network's contrast loss (x0.9411 at 1.0) does - this run is the reading of that, and the frame to look at. --work-scale 0.75 to match the shipping shape exactly, --frames 3 so both saved frames are warm rather than the worker's black frame 0, --save-before/--save-after so the pair comes from one loop iteration by construction, --shm and --worker-log to match the shipping shape. Do not quote a timing: 3 frames is no sample. Publish both PNGs and let the human judge the picture, not the report."
+}

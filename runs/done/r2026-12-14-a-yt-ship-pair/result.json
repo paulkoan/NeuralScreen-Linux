@@ -1,0 +1,43 @@
+{
+  "exit_code": 0,
+  "seconds": 7.302,
+  "argv": [
+    "uv",
+    "run",
+    "python",
+    "-m",
+    "minimal",
+    "--source",
+    "image",
+    "--input-image",
+    "fixtures/youtube-1440p.png",
+    "--size",
+    "2560x1440",
+    "--work-scale",
+    "0.75",
+    "--headless",
+    "--frames",
+    "3",
+    "--shm",
+    "--worker-log",
+    "--save-before",
+    "yt75-before.png",
+    "--save-after",
+    "yt75-after.png"
+  ],
+  "artifacts": [
+    "yt75-before.png",
+    "yt75-after.png"
+  ],
+  "runner": "d835a61211a2",
+  "entry_env": [
+    "NS_WORKER_CMD"
+  ],
+  "policy": {
+    "path": "/opt/neuralscreen/policy.toml",
+    "sha256": "c16aec89f0489f383f9639a9f50e1db4d1afd97f36aecf8eb1095cfbb1ca20cf"
+  },
+  "gpu_before": "WARN [util 1% of the 25% bar] (resident but not contending: Telegram (pid 11788, 60.0 MiB))",
+  "gpu_after": "WARN [util 2% of the 25% bar] (resident but not contending: Telegram (pid 11788, 60.0 MiB))",
+  "idle_waited_s": 0.0
+}

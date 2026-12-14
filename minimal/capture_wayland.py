@@ -614,3 +614,96 @@ class PortalCapture:
 
     def __exit__(self, *exc) -> None:
         self.close()
+
+
+def probe_formats(seconds: float = 6.0, log=print) -> int:
+    """Will this session hand the port a GPU buffer, or only RGBA bytes?
+
+    The capture chain is built to deliver `video/x-raw,format=RGBA` on the CPU - `videoconvert`, then a
+    pipe or a memfd - which is the reason the worker copies its input at all: by the time a frame reaches
+    our process it has been converted and written through a file descriptor. The compositor still holds
+    that frame as a GPU buffer, so the question worth answering is whether PipeWire will give us *that*
+    instead, as `video/x-raw(memory:DMABuf)`, for the port to import as Vulkan external memory
+    (`VK_EXT_external_memory_dma_buf`, which this driver exposes with `nvidia_drm.modeset=1`).
+
+    This is a probe, not a capture path: it answers yes or no and prints how it decided. Two questions,
+    and only the second needs a portal dialog.
+
+      * Static - does `pipewiresrc` advertise DMABuf caps at all? If it does not, nothing downstream can
+        matter and the answer costs no dialog.
+      * Live - with a stream open, what does it negotiate unfiltered, and does forcing
+        `memory:DMABuf` succeed or fail as `not-negotiated`?
+
+    Returns 0 when the question was answered, 1 when the portal handshake failed, 2 when GStreamer or its
+    PipeWire plugin is missing.
+    """
+    import re
+
+    usable, why = requirements()
+    if not usable:
+        log(f"Wayland capture is not available: {why}")
+        return 2
+
+    inspect = GST_LAUNCH.replace("gst-launch", "gst-inspect")
+    try:
+        template = subprocess.run([inspect, "pipewiresrc"], capture_output=True, text=True,
+                                  timeout=60).stdout
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        log(f"static: {inspect} failed ({exc}) - the live question still stands")
+        template = ""
+    caps_lines = [line.strip() for line in template.splitlines()
+                  if "video/x-raw" in line or "memory:" in line]
+    if template:
+        if "memory:DMABuf" in template:
+            verdict = "names DMABuf in its caps template"
+        elif "video/x-raw" in template:
+            # The template is usually ANY, which constrains nothing about memory: only the live
+            # negotiation can answer, so do not report this as a no.
+            verdict = "accepts any video/x-raw caps, so memory type is not settled statically"
+        else:
+            verdict = "does not name DMABuf"
+        log(f"static: pipewiresrc {verdict}"
+            + (f" ({caps_lines[0][:120]})" if caps_lines else " (no video caps line found)"))
+
+    try:
+        sc = open_screencast(types=SOURCE_MONITOR, timeout=120.0, log=log)
+    except PortalError as exc:
+        log(f"live: the portal handshake failed ({exc}) - no negotiation to observe")
+        return 1
+
+    def attempt(filter_caps: str | None) -> tuple[bool, str]:
+        args = [GST_LAUNCH, "-v", "pipewiresrc", f"fd={sc.fd}", *sc.pipewire_target,
+                "!", "queue", "max-size-buffers=1", "leaky=downstream"]
+        if filter_caps:
+            args += ["!", filter_caps]
+        args += ["!", "fakesink", "sync=false"]
+        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                text=True, pass_fds=(sc.fd,))
+        try:
+            _, err = proc.communicate(timeout=seconds)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            _, err = proc.communicate()
+        shapes = re.findall(r"width=\(int\)(\d+), height=\(int\)(\d+)", err)
+        return "memory:DMABuf" in err, shapes[0] if shapes else ""
+
+    forced_dmabuf, forced_shape = False, ""
+    try:
+        plain_dmabuf, plain_shape = attempt(None)
+        log(f"live: unfiltered stream negotiated {'DMABuf' if plain_dmabuf else 'system memory only'}"
+            + (f" at {plain_shape[0]}x{plain_shape[1]}" if plain_shape else ""))
+        forced_dmabuf, forced_shape = attempt("video/x-raw(memory:DMABuf)")
+        log("live: forcing DMABuf " + ("succeeded"
+                                       + (f" at {forced_shape[0]}x{forced_shape[1]}" if forced_shape else "")
+                                       if forced_dmabuf else
+                                       "failed - this session cannot hand over GPU buffers"))
+    finally:
+        sc.close()
+
+    if forced_dmabuf:
+        log("verdict: DMABuf is available. The port could import the compositor's buffer as external "
+            "memory and the worker's proxy copy would disappear.")
+    else:
+        log("verdict: no DMABuf from this session. The capture is CPU bytes by construction, so the "
+            "copy exists for a reason and removing it needs the capture chain changed, not the worker.")
+    return 0

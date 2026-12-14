@@ -192,7 +192,14 @@ if [ -z "$box_off" ] && [ -f "$stall_script" ] && command -v python3 >/dev/null 
             echo "$stall"
         fi
     else
-        # Running again: clear the marker so a later stall is allowed to speak.
-        [ -f "$stmarker" ] && rm -f "$stmarker"
+        # Running again: clear the marker so a later stall is allowed to speak. `rm -f` rather than a
+        # guarded test, because a bare `[ -f x ] && rm x` as the last statement makes its status the
+        # script's - and it is 1 when there is nothing to clear, which turned every quiet run into a
+        # cron failure for 24 runs.
+        rm -f "$stmarker"
     fi
 fi
+
+# The watchdog reports by printing; its exit status is not a channel and a non-zero one is read by cron
+# as the job being broken. Silence is a good run.
+exit 0
