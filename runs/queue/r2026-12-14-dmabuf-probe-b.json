@@ -1,0 +1,9 @@
+{
+  "id": "r2026-12-14-dmabuf-probe-b",
+  "entry": "minimal",
+  "args": ["--probe-formats"],
+  "timeout_s": 300,
+  "manual": true,
+  "artifacts": [],
+  "note": "Repeat of r2026-12-14-dmabuf-probe with the reason line carried out. That run answered no - unfiltered stream negotiated system memory only, forcing video/x-raw(memory:DMABuf) failed - but its record cannot say why, because the probe discarded gst's stderr instead of quoting its error line, and its static line read 'no video caps line found' from gst-inspect output that should contain one. The distinction the reason makes: 'not-negotiated' at the caps filter means pipewiresrc cannot carry DMABuf at all, whereas an error from the pipewiresrc/pw link means the compositor is not offering it, and a malformed filter would mean the probe is wrong rather than the session. Only the first two are a finding. Same manual flag and the same one click; it captures nothing and starts no worker. If this run again reads no, the copy is structural and the 1440p answer follows from the plan: no DMABuf means the capture chain is the reason the copy exists, so removing it needs the capture changed rather than the worker."
+}

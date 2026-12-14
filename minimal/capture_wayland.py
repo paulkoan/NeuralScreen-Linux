@@ -663,7 +663,9 @@ def probe_formats(seconds: float = 6.0, log=print) -> int:
         else:
             verdict = "does not name DMABuf"
         log(f"static: pipewiresrc {verdict}"
-            + (f" ({caps_lines[0][:120]})" if caps_lines else " (no video caps line found)"))
+            + (f" ({caps_lines[0][:120]})" if caps_lines else
+               " (no caps line found; inspect output began: "
+               + " / ".join(line.strip() for line in template.splitlines() if line.strip())[:160] + ")"))
 
     try:
         sc = open_screencast(types=SOURCE_MONITOR, timeout=120.0, log=log)
@@ -671,7 +673,7 @@ def probe_formats(seconds: float = 6.0, log=print) -> int:
         log(f"live: the portal handshake failed ({exc}) - no negotiation to observe")
         return 1
 
-    def attempt(filter_caps: str | None) -> tuple[bool, str]:
+    def attempt(filter_caps: str | None) -> tuple[bool, str, str]:
         args = [GST_LAUNCH, "-v", "pipewiresrc", f"fd={sc.fd}", *sc.pipewire_target,
                 "!", "queue", "max-size-buffers=1", "leaky=downstream"]
         if filter_caps:
@@ -685,18 +687,30 @@ def probe_formats(seconds: float = 6.0, log=print) -> int:
             proc.kill()
             _, err = proc.communicate()
         shapes = re.findall(r"width=\(int\)(\d+), height=\(int\)(\d+)", err)
-        return "memory:DMABuf" in err, shapes[0] if shapes else ""
+        got = "memory:DMABuf" in err
+        # The reason a forced attempt failed is the answer to a different question than whether it
+        # did: "the element cannot" and "the compositor will not" are different dead ends. gst says
+        # which on its error line, so carry the line out rather than discarding stderr.
+        reason = ""
+        if not got:
+            for line in err.splitlines():
+                text = line.strip()
+                if "not-negotiated" in text or "Internal data stream error" in text or "ERROR" in text:
+                    reason = text[:200]
+                    break
+        return got, shapes[0] if shapes else "", reason
 
     forced_dmabuf, forced_shape = False, ""
     try:
-        plain_dmabuf, plain_shape = attempt(None)
+        plain_dmabuf, plain_shape, plain_reason = attempt(None)
         log(f"live: unfiltered stream negotiated {'DMABuf' if plain_dmabuf else 'system memory only'}"
-            + (f" at {plain_shape[0]}x{plain_shape[1]}" if plain_shape else ""))
-        forced_dmabuf, forced_shape = attempt("video/x-raw(memory:DMABuf)")
+            + (f" at {plain_shape[0]}x{plain_shape[1]}" if plain_shape else "")
+            + (f" ({plain_reason})" if plain_reason and not plain_dmabuf else ""))
+        forced_dmabuf, forced_shape, forced_reason = attempt("video/x-raw(memory:DMABuf)")
         log("live: forcing DMABuf " + ("succeeded"
                                        + (f" at {forced_shape[0]}x{forced_shape[1]}" if forced_shape else "")
                                        if forced_dmabuf else
-                                       "failed - this session cannot hand over GPU buffers"))
+                                       "failed - " + (forced_reason or "no error line captured")))
     finally:
         sc.close()
 
