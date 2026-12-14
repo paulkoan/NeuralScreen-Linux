@@ -88,23 +88,18 @@ item today names those files.
 
 ## 1. Next work
 
-* **Probe whether the session will hand over GPU buffers (`minimal/capture_wayland.py` and
-  `minimal/__main__.py`).** The frame the app renders is on the GPU and the compositor holds it there,
-  but our chain deliberately converts it to RGBA with `videoconvert` and writes it through a pipe or a
-  memfd - which is why the worker's proxy copy exists at all. `minimal --probe-formats` asks the two
-  questions that decide whether it can go away: what `pipewiresrc` constrains statically (usually
-  nothing, which is not a no), and with a stream open, whether forcing
-  `video/x-raw(memory:DMABuf)` negotiates or fails. `runs/queue/r2026-12-14-dmabuf-probe.json` is
-  queued `manual: true` because opening a screencast makes the compositor ask which screen, so it needs
-  one click at the box. Read the verdict line, not the boilerplate.
-  **The box is powered down for about eight hours from 2026-12-14 09:25**, so nothing in the queue can
-  run, the probe included, and a quiet results branch over that window is expected rather than a stall.
-  This does not contradict `docs/M0-FINDINGS.md`'s "the frame still cannot stay on the GPU": that was
-  about the Wine D3D12 host, whose vkd3d-proton has no external-fd path at all, and it says the driver
-  side is fine - `VK_EXT_external_memory_dma_buf` with `nvidia_drm.modeset=1`. Our port is native
-  Vulkan, so the door it describes as shut is a different door.
-  If DMABuf negotiates, the copy removal is worth building and it is the path to 16.7 ms at 1440p. If it
-  does not, the copy is structural and the answer at 1440p is no.
+* learned: the session will not hand over GPU buffers - `--probe-formats` reads `static: pipewiresrc
+  does not name DMABuf`, then with a stream open `live: unfiltered stream negotiated system memory
+  only` and `live: forcing DMABuf failed - this session cannot hand over GPU buffers`, so the capture
+  is CPU bytes by construction and the frame-sized copy is structural rather than a pipeline accident
+  (2026-12-14 tick, read of `r2026-12-14-dmabuf-probe`, exit **0** after 55.5 s, entry `minimal`,
+  `uv run python -m minimal --probe-formats`, stream node 33 serial 1119 at 2560x1440, gate WARN 6%
+  before / BUSY 33% after). **It is the item's second branch**: the copy cannot be removed by
+  negotiating DMABuf, so the path to 16.7 ms at 1440p through capture is closed and the performance
+  answer at 1440p is no. Nothing further is queued off it: the open half is the product call the
+  2026-12-14 note records (ship at ~27-39 ms, or scope the pass's 1.7x gap and a GPU-direct publish as
+  a project). NOT verified: one session on one compositor, so another portal implementation could in
+  principle differ - the box the port runs on is this one.
 
 * learned: the shipping-shape before/after pair is queued and nothing else is owed but the picture
   (2026-12-14 tick). Request `runs/queue/r2026-12-14-a-yt-ship-pair.json` (commit `d258dc7`), entry
