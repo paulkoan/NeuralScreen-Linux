@@ -88,6 +88,17 @@ item today names those files.
 
 ## 1. Next work
 
+* Queue the shipping-shape before/after pair, because it is the one artifact the benefit half still
+  lacks. Request file `runs/queue/r2026-12-14-a-yt-ship-pair.json`, entry `minimal`, argv `--source
+  image --input-image fixtures/youtube-1440p.png --size 2560x1440 --work-scale 0.75 --headless
+  --frames 3 --shm --worker-log --save-before yt75-before.png --save-after yt75-after.png`, 600 s,
+  artifacts those two PNGs. Every picture reading on the record is at work scale 1.0
+  (`r2026-12-08-12-yt-natural`, `-13-yt-natural-small`, `r2026-12-08-7-nr-side-by-side`, the CG face),
+  while the shipping path runs 0.75, and the note below says the resize is the one thing that could move
+  the large network's 6% contrast loss. Three frames of a still, no timing quoted: the pair exists so a
+  human eye can see what the pass returns at the shape that ships, against the frame it was given. Do
+  not edit code for this and do not requeue the id.
+
 * learned: the client-path authorisation on its own cannot reach 20 ms, so the ask the last four ticks
   recorded is the wrong one and it is written here as a bound instead of being retried (2026-12-14 tick,
   built from numbers already on the record - no device, nothing removed, nothing re-timed). The shipping
