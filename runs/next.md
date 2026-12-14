@@ -88,6 +88,23 @@ item today names those files.
 
 ## 1. Next work
 
+* learned: the client-path authorisation on its own cannot reach 20 ms, so the ask the last four ticks
+  recorded is the wrong one and it is written here as a bound instead of being retried (2026-12-14 tick,
+  built from numbers already on the record - no device, nothing removed, nothing re-timed). The shipping
+  frame is median **42.9 ms** and the worker's own line **25.39 ms** mean (`r2026-12-08-10-ship-large`),
+  so the client chain outside the worker is **~17.5 ms**: capture 8.9, send 3.9, recv copy 1.9, display
+  2.2 (`r2026-12-08-8-pub-shm-1440p`'s stage split). Inside the worker the frame-sized copies are
+  `readback` **2.8-10.8** and `reply` **0.9-5.1**, against `network+composite` **9.4-16.6** and `proxy`
+  **3.0-10.6**. Deleting both copies outright - the GPU-direct publish the mid-frame note scopes - leaves
+  **~30-45 ms** and touches none of the 8.9 ms of capture, and at the pass's own size we read **11.8-12.4
+  ms** for the large net at a true 1440p frame where NGX reads 7.1 and an RDNA4 GLSL port 9.70, so a
+  perfect kernel rewrite is worth ~5 ms and lands ~25-40. **The 20 ms budget at 1440p is out of reach on
+  this card with the network that ships**, and what is left is a product call, not a measurement: ship at
+  ~27-39 ms, or scope the pass's 1.7x gap and a GPU-direct publish as a project. No item is written for
+  either - both edit `minimal/` or `experiments/opendlss_port/` and that authorisation is the developer's.
+  NOT verified: the two copies' ranges are steady-state worker-log lines, not a removal, and no run this
+  tick re-timed anything.
+
 * learned: on photographic content the large network is tone-neutral, so the colour-bar card's
   saturated-primaries shift is the card and not the pass (2026-12-08 tick, read of
   `r2026-12-08-12-yt-natural` against `r2026-12-08-13-yt-natural-small`, both exit **0** after 6.7 s / 7.1 s,
