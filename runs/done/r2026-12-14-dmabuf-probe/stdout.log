@@ -1,0 +1,10 @@
+static: pipewiresrc does not name DMABuf (no video caps line found)
+  CreateSession
+  session /org/freedesktop/portal/desktop/session/1_1885875/nsl_port
+  SelectSources
+  Start  (the compositor will ask you to choose a screen)
+  stream node=33 serial=1119 2560x1440
+  OpenPipeWireRemote
+live: unfiltered stream negotiated system memory only
+live: forcing DMABuf failed - this session cannot hand over GPU buffers
+verdict: no DMABuf from this session. The capture is CPU bytes by construction, so the copy exists for a reason and removing it needs the capture chain changed, not the worker.
