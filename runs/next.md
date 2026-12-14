@@ -94,7 +94,7 @@ item today names those files.
   memfd - which is why the worker's proxy copy exists at all. `minimal --probe-formats` asks the two
   questions that decide whether it can go away: what `pipewiresrc` constrains statically (usually
   nothing, which is not a no), and with a stream open, whether forcing
-  `video/x-raw(memory:DMABuf)` negotiates or fails. `runs/queue/r2026-12-08-11-dmabuf-probe.json` is
+  `video/x-raw(memory:DMABuf)` negotiates or fails. `runs/queue/r2026-12-14-dmabuf-probe.json` is
   queued `manual: true` because opening a screencast makes the compositor ask which screen, so it needs
   one click at the box. Read the verdict line, not the boilerplate.
   This does not contradict `docs/M0-FINDINGS.md`'s "the frame still cannot stay on the GPU": that was
