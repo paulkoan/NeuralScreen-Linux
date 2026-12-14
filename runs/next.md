@@ -97,6 +97,8 @@ item today names those files.
   `video/x-raw(memory:DMABuf)` negotiates or fails. `runs/queue/r2026-12-14-dmabuf-probe.json` is
   queued `manual: true` because opening a screencast makes the compositor ask which screen, so it needs
   one click at the box. Read the verdict line, not the boilerplate.
+  **The box is powered down for about eight hours from 2026-12-14 09:25**, so nothing in the queue can
+  run, the probe included, and a quiet results branch over that window is expected rather than a stall.
   This does not contradict `docs/M0-FINDINGS.md`'s "the frame still cannot stay on the GPU": that was
   about the Wine D3D12 host, whose vkd3d-proton has no external-fd path at all, and it says the driver
   side is fine - `VK_EXT_external_memory_dma_buf` with `nvidia_drm.modeset=1`. Our port is native
