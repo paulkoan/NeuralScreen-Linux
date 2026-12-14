@@ -45,6 +45,16 @@ came from, judged on real content rather than the fixture.
 
 Every item should move one of those two questions. An item that moves neither is not next work.
 
+**Not negotiable, presentation: 1440p, full stop.** The developer's answer on 2026-12-08 is that a vanilla
+1440p stream is preferable to a lower-resolution presentation carrying NR. So resolution is not a lever
+and no item may shrink the presented frame to buy time: the bar is 16.7 ms **at 1440p output**, and if the
+frame cannot be brought there at that size the answer to the question is no, not "no at 1440p but yes at
+720p". Two consequences. The 720p payload probe stays useful only as a diagnostic - it says whether the
+overhead is payload-shaped, which decides whether a copy-removal effort can pay at all - and it is never
+a shippable shape. And `--publish-work` is consistent with this: at work scale 0.75 the network already
+runs at 1920x1080, so the 1440p output is a bilinear stretch of that composite whichever side performs
+it, and the switch does not reduce effective resolution. It moves which bilinear does the stretch.
+
 **Answered, benefit: the large network carries the effect, and it is the shipping one.** On a rendered
 face from `fixtures/cg-face-1440p.png`, identical arguments, the large network's added fine structure
 lands on the face tiles - x1.38, x1.30, x1.29, x1.28 at x1280-1920, y180-900 - and leaves the background
