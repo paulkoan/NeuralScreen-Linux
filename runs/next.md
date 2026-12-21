@@ -1918,6 +1918,49 @@ section asks only what is still being asked.
 
 ## Learned
 
+* learned: lever 4 now has a measured, area-linear saving on NGX and the mechanism is NGX's own
+  Subrect, but still no Linux/Vulkan code (2026-12-21 survey; no device, nothing built or timed this
+  tick). `willzpop/dlssnr-centre-proxy` (MIT, 12-13..16) proxies `nvngx_dlssnr.dll` so DLSS-NR runs on
+  the **centre screen only** of a triple-screen Assetto Corsa setup: it intercepts
+  `NVSDK_NGX_D3D12_EvaluateFeature`, and either reroutes the two side calls to a GPU Color->Output copy
+  or, on one wide call, copies the side thirds and runs NR on the centre third through DLSS's own
+  `*Subrect*` Base/Dimensions parameters. Measured 12-13 on an RTX 5070 Ti at 7680x1440 (three
+  1833x999 screens): **NR off 51.2 fps, full NR 29.8 fps, centre-only NR ~40 fps (38-43)** - i.e. NR
+  costs ~14.0 ms across three screens against ~5.5 ms for one, about a third, linear in area. A
+  sibling hook `willzpop/evo-dlss-hook` (MIT) ports the same NR logic into Assetto Corsa EVO. Neither
+  is linkable to this port (Windows NGX wrappers, no shader work); for a single stream the lever 4
+  shape is a centre crop of the frame plus a composite of the untouched border, which lives in
+  `minimal/` / `experiments/opendlss_port/` and no item names those files. **Nothing here beats the
+  plan's earlier bound**: it moves lever 4, not the 20 ms budget. The same hook records EVO's DLSS SR,
+  FG and NR DLLs all at **310.9.16** with Streamline 2.14.16 (checked 12-13).
+  **Independent Linux/RDNA4 timing that corroborates lever 1 on the small net:**
+  `gprocunier/the-outer-worlds-2-fsr4-dlssnr-mfg-linux` (12-19, RX 9070 XT, Fedora, GE-Proton,
+  DLSSNR-AMD v0.1.1-alpha-hotfix) times the small network's optimised FP8 preset at **2.335 ms median
+  total at 1705x960** (network 2.251, routing 0.084) and **4.92-4.99 ms at 2560x1440**, a 2.66 ms
+  delta for 0.44x the pixels - the same ~0.47x shape the neural-forge fit predicts. No new lever: it
+  is the small network, and this repo already rejected it on picture.
+  **Other implementations:** `4firas/FrameForge` (Apache-2.0 code, 12-20, Apple M5 After Effects
+  plug-in, Rust/Metal/MLX) implements both 310.9.16 networks (31-block Small default, 71-block HT) and
+  extracts weights from the user's own DLL or RTX Remix 1.6.1 - the second open reference for the
+  small-net layout, but the repo's shipped-network answer and the card's 1440p timing are unchanged.
+  Not Vulkan, not Linux.
+  **Licence:** `Merserk/dlss5-visual-enhancer` (2228 stars, NOASSERTION) is a Windows NGX/DLSS video
+  and image enhancer with a "Neuroframe Engine" - a wrapper around NVIDIA's runtime, not
+  licence-clear and not usable here. `BerZerker96/Neural-VR` and `hypeapps/ams2-qvfr` are VR
+  foveated/quad-view wrappers that include DLSS5 NR, both NOASSERTION; `FoveatedDLSS5` and
+  `CheekyFoveatedDLSS` are unchanged since 11-23 / 11-07.
+  **Moved, no lever:** `Uzbekunknown/dlss-nr-on-intel` newnr commits 12-19/20 are notes only
+  (Cyberpunk at B@0.4 on Mesa 26.3; GPU report naming profiled passes), latest release still 0.0.8.1;
+  `labj1987/neural-forge` v4.7.1 and its opt-in pre-Ray-Reconstruction mode (12-14) plus a 4.8.0 test
+  build (12-16) add no new timings; `TheAutomatic/dlss-5-amd-project` v2.3.3/v2.3.4 is launcher
+  plumbing and bundled DLSSNR-AMD 0.1.1sp7; a wave of Windows launchers/managers (`DLSS5-NR-Nexus`,
+  `kitbash`, `SlingNR`, `janblade/dlssnr-runtimes`, `DLSS5oneclick`, `Vodka-NR`) touches no lever.
+  Spatial upscalers: nothing new that matters. **Model version: nothing newer than 310.9.16**
+  anywhere; 310.9.16's two networks remain what the extraction has.
+  **Recorded: this entry only, no queue entry** - nothing here implies a run the repo would not
+  already do, and the plan's open half is still the developer's product call. NOT verified: no device
+  this tick, all numbers above are read off other people's cards.
+
 * learned: a third independent Linux Vulkan implementation of the same two networks publishes the
   numbers this repo has been short of, and one of its levers is not in the ranked list (2026-12-14
   survey; no device, nothing built or timed this tick). `labj1987/neural-forge` (AGPL-3.0, Rust,
