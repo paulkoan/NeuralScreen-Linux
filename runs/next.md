@@ -1918,6 +1918,64 @@ section asks only what is still being asked.
 
 ## Learned
 
+* learned: a new Linux/Vulkan NR implementation sets the ranked levers side by side and adds one
+  lever shape the list does not have - running the network on only a fraction of frames and carrying
+  its light along the motion (2026-12-28 survey; no device, nothing built or timed this tick).
+  `ClaudesMinion/Everlit` (created 12-22, pushed 12-27, **GPL-3.0 - read, do not copy**, 0 stars) is
+  a Vulkan layer for RDNA 3.5 (Radeon 8060S, RADV, Mesa 26.3.2/3, KDE Wayland) built on
+  `mochizuki0323/DLSSNR-RDNA3`, the family DLSSNR-AMD comes from, reading the 310.9.16 weights out of
+  the user's own DLL. Its settings are the ranked levers: **Quality** = the network's working
+  resolution (at 2560x1600: Native, Quality 1472x1040, Balanced 1344x832, Performance 896x560, Ultra
+  Performance 640x384 - lever 1); **Per frame** = All / 1/2 / 1/3 / 1/4 of the network each frame,
+  its light carried by the motion in between; **Foveated**; **Protect HUD**.
+  **Measured on the 8060S at 2560x1600, everything the layer does included**: Native+Foveated All
+  28.6 ms HDR10 / 28.4 SDR, 1/2 17.0 / 16.5, 1/3 13.8 / 13.5 (Foveated off, Native+1/2: 21.1);
+  Balanced All 11.4 / 11.0, 1/2 6.6 / 6.3; Performance All 6.2 / 6.0, 1/2 3.7 / 3.5, 1/3 3.1 / 3.0;
+  Ultra Performance All 4.2 / 4.0, 1/2 2.6 / 2.4. So **1/2 is ~1.6-1.7x on the whole frame, 1/3
+  ~2x** - the same order as lever 4's area saving. Its own picture check (1088x672, Red Dead
+  walking): 1/2 keeps **about half the fine detail the network adds** and matches Native's overall
+  light and colour **81 %**, a switchable quality cost. 1/3 and 1/4 need the game's motion data;
+  1/2 works without. For this repo it is the only lever that composes with lever 1 on the port
+  side, because the client already hands the worker a per-pixel motion field (`2 x f16`), and no
+  item names it. **Lever-2 material**: its 12-27 update rewrote the attention kernels for register
+  pressure ("up to 393" registers, spilling; results now used at once) and reports bit-identical
+  output: ViT QKV 0.463 -> 0.204 ms (-56 %), Swin 64ch down 0.864 -> 0.680, 64ch up 0.649 -> 0.552,
+  256ch up 0.548 -> 0.473, 128ch down 0.613 -> 0.532, 256ch down 0.477 -> 0.431, 128ch up 0.515 ->
+  0.473; **6-9 % on the whole network** at 1344x832, kernels overlapping. A concrete lever-2 check
+  for our attention kernels (do they spill?), GPL code so the technique only.
+  **Other new implementations, none a lever:** `hugtemporary/compact-nr` (created 12-26, GPL-3.0)
+  swaps the DLL for a **distilled smaller network**: FP8 6.06-6.08 ms at 1080p on an RTX 5060
+  (NVIDIA's full net 20.3 ms in its own reference engine), INT8/FP16 8.4-8.6 ms, FP16 15.85 ms;
+  an optional "Faster" mode reuses half the deepest blocks from the last frame (0.7-0.8 ms). Not
+  our 31-block weights and the checkpoint is not public - lever 3 only by analogy.
+  `Machad3x/dlss5-liveflow` (12-09, MIT code) is the closest product to this one: live
+  whole-window/screen NR on KDE Plasma 6 Wayland through a Wine/Proton worker holding NVIDIA's
+  310.9.16 DLL, plus optional DLSS SR and an optical-flow MFG - NGX-bound, nothing linkable; its
+  only numbers are fast/quality model ~3.7/7.9 ms at **640x360** on a 3080 Ti. It ships an
+  openNR-style DLL with sm_75/86/120. `Wildbiftek/HexEn` (MIT, 12-12) runs DLSS 5 on the Snapdragon
+  X2 Hexagon NPU with experimental foveated NR and hardware box-area foveation - lever 4's shape on
+  a third platform, no usable numbers. `wyydnl/OptiScaler-NR-A770-Full-v0.9.10` (12-24, GPL-3.0)
+  bundles weights and SPIR-V for the full 71-block net (225 passes / 39 SPV) and a 31-block Small
+  Opt3 on an Arc `8x8x16-sg32` coop-matrix backend; A770 reads 47.9 ms full / 27.2 ms small at
+  360p - no lever, and it redistributes NVIDIA weights, not licence-clear.
+  `HenryZ838978/kabuki-ada-nr` (12-24, **no licence, all rights reserved**) runs the HT net in
+  PyTorch on a Linux 4090 at 400 ms/frame, offline video only. `Uzbekunknown/dlss-nr-on-intel`
+  12-22 commits are crash fixes (MOTION root-descriptor overread on the XeSS/FSR3 proxies; one Arc
+  140V run 34 fps at 1080p scale 0.3), no new lever. **Earlier misses now recorded:**
+  `clshortfuse/openNR` (MIT, pushed 10-16) rebuilds a `compat-fp16` 310.9.16 DLL by lowering
+  NVIDIA's SM120 PTX to SM75/86/89 (the official DLL ships SM120 only); an OptiScaler discussion
+  (10-28) reports a 4070 going 6.07 -> ~3.5 ms NR cost with the rebuilt DLL, unverified and at an
+  unknown resolution. No lever for us: the port already runs the weights as **E4M3 FP8 on the PTX
+  route** (`DLSS5VK_PTX_*`, worth 5.8 ms), so fp16 compat is below what it does.
+  `FireBurn/UniversalScalers-Vulkan` (MIT, 08-26) has built-in Vulkan **FSR1/NIS/SGSR1** spatial
+  passes behind a C interface - a ready implementation if lever 1's present-side upscale is ever
+  wired, which the plan already notes.
+  **Model version: nothing newer than 310.9.16**; `maanHimself/OpenDLSS-NR` still static at 09-21;
+  `maximedgoulet/FoveatedDLSS5` and `ClarkCheekyKent/CheekyFoveatedDLSS` unchanged at 11-23 / 11-07.
+  **Recorded: this entry only, no queue entry** - temporal cadence is a design and picture call for
+  the developer, and the rest is read-only evidence. NOT verified: no device this tick, all numbers
+  read off other people's cards.
+
 * learned: lever 4 now has a measured, area-linear saving on NGX and the mechanism is NGX's own
   Subrect, but still no Linux/Vulkan code (2026-12-21 survey; no device, nothing built or timed this
   tick). `willzpop/dlssnr-centre-proxy` (MIT, 12-13..16) proxies `nvngx_dlssnr.dll` so DLSS-NR runs on
