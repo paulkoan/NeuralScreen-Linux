@@ -88,6 +88,27 @@ item today names those files.
 
 ## 1. Next work
 
+* **The residual composite test (`experiments/opendlss_port/linux-port.patch`), because the shipping
+  shape is losing the effect to the stretch.** Upstream's TECHNICAL.md (NeuralScreen 3) gives the
+  matched residual composite: instead of stretching a work-size result up, write
+  `native + (nr_out - nr_in) * strength` at full resolution so the native frame stays the anchor. The
+  proxy on our own CG-face pair (large network) says it matters a lot here: edge energy is 3.469 on the
+  native frame and 4.181 after NR at work scale 1.0 (x1.205); downscaling that result to 0.75 and
+  stretching it back - which is what the current 0.75 path does - reads 3.509 (x1.011), the texture gain
+  essentially gone; applying the reduced-size delta to the native frame reads 4.098 (x1.181).
+  `runs/queue/r2026-12-14-b-cg-face-075.json` is queued to replace the proxy with the real
+  measurement (entry `minimal`, same fixture, `--work-scale 0.75`).
+  If the real run reads ~3.51, the build is: the client sends the native frame (or the worker
+  downsamples it), the network runs at the work size, and the composite is `native + (nr_out - nr_in)`
+  at native size rather than a resize. Read the detail ratio against 3.469 native and the timing
+  separately. This is also the answer to the 1440p constraint: the presentation stays 1:1 native
+  detail while the network runs at 1080p.
+  Second test, not built yet: upstream's early reply (the worker answers when its work is queued, so
+  the client's own work overlaps the evaluation) is worth +23.6% at 1440p on their side. Our loop is
+  strictly capture -> send -> recv -> display, so the equivalent is overlapping the next capture with
+  the wait for the reply - a client-side change, `minimal/loop.py`, and a timing-only run. Do it after
+  the composite, since the worker's own time is no longer the ceiling.
+
 * learned: the session will not hand over GPU buffers - `--probe-formats` reads `static: pipewiresrc
   does not name DMABuf`, then with a stream open `live: unfiltered stream negotiated system memory
   only` and `live: forcing DMABuf failed - this session cannot hand over GPU buffers`, so the capture
